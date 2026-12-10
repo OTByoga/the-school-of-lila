@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   THE SHALA — HIGH-DEFINITION ANALOG STUDIO DESIGN SYSTEM
+   Unified with Fullvinyasa Studio (FV Studio)
+   Palette:
+     Canvas:       #111312 (Deep Matte Charcoal / Forest Slate)
+     Surface:      #1A1D1C (Warm Tactile Studio Surface)
+     Surface Elev: #222624 (Elevated Control Surface)
+     Text Primary: #E8E6DF (Warm Bone)
+     Text Second:  #A5A39B (Warm Stone)
+     Text Muted:   #72716A (Muted Stone)
+     Accent Gold:  #C89D54 (Warm Analog Amber)
+     Active Pine:  #4A7C59 (Muted Pine Green)
+     Accent Clay:  #B86B52 (Warm Clay / Live)
+   ============================================================================ */
+
+:root {
+  --bg-canvas: #111312;
+  --bg-surface: #1A1D1C;
+  --bg-elevated: #222624;
+  --bg-glass: rgba(26, 29, 28, 0.92);
+  --border-hairline: rgba(232, 230, 223, 0.09);
+  --border-strong: rgba(200, 157, 84, 0.35);
+  --text-primary: #E8E6DF;
+  --text-secondary: #A5A39B;
+  --text-muted: #72716A;
+  --accent-amber: #C89D54;
+  --accent-amber-soft: rgba(200, 157, 84, 0.14);
+  --accent-pine: #4A7C59;
+  --accent-pine-soft: rgba(74, 124, 89, 0.18);
+  --accent-clay: #B86B52;
+  --accent-clay-soft: rgba(184, 107, 82, 0.16);
+  --radius-outer: 16px;
+  --radius-inner: 10px;
+  --transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent-amber);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* FV Studio Stage Radial Backdrop */
+.shala-stage-backdrop {
+  background: radial-gradient(circle at 50% 40%, rgba(74, 124, 89, 0.09) 0%, #0A0C0B 72%);
+}
+
+/* FV Studio Analog Range Sliders */
+input[type="range"].shala-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: #141716;
+  border: none;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].shala-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent-amber);
+  border: none;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].shala-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].shala-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent-amber);
+  border: none;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+/* Genuine Live Signal Pulse (Strictly reserved for active live stream status) */
+@keyframes shalaLivePulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.shala-live-dot {
+  animation: shalaLivePulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shala-live-dot {
+    animation: none;
+  }
+}
+
+/* Native Looper v4.5.7 Dark Studio Overrides (Matches FV Studio drawer) */
+.shala-native-looper-mount {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.shala-native-looper-mount .trackControl {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.shala-native-looper-mount .trackTitle {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-primary) !important;
+  margin-bottom: 6px;
+}
+
+.shala-native-looper-mount button,
+.shala-native-looper-mount select {
+  min-height: 34px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.shala-native-looper-mount .subSectionDivider {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-amber);
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
+  margin: 10px 0 6px;
+}

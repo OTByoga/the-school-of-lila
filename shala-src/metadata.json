@@ -1,0 +1,6 @@
+{
+  "name": "The Shala",
+  "description": "Mobile-first audio player for instructors and technical users.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

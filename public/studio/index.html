@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Fullvinyasa Studio (FV Studio)</title>
+    <meta name="description"
+        content="Dynamic Sequence Builder and Beat-Locked Modular Video/Audio Player powered by the Fullvinyasa Looper v4.5.7 Master Clock." />
+    <meta property="og:title" content="Fullvinyasa Studio (FV Studio)" />
+    <meta property="og:description"
+        content="Dynamic Sequence Builder and Beat-Locked Modular Video/Audio Player powered by the Fullvinyasa Looper v4.5.7 Master Clock." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#121210" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FV Studio" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="images/favicon.png" />
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
+    <link rel="stylesheet" href="studio.css?v=20261128_02" />
+    <script src="/core/lila-nav.js" defer></script>
+
+    <!-- WakeLock / NoSleep Shim so looper.4.5.7.js never fails even if CDN is blocked -->
+    <script>
+        window.NoSleep = window.NoSleep || function () {
+            this._wakeLock = null;
+            this.enable = async function () {
+                try {
+                    if ('wakeLock' in navigator) {
+                        this._wakeLock = await navigator.wakeLock.request('screen');
+                    }
+                } catch (e) { }
+            };
+            this.disable = function () {
+                try {
+                    if (this._wakeLock) {
+                        this._wakeLock.release();
+                        this._wakeLock = null;
+                    }
+                } catch (e) { }
+            };
+        };
+    </script>
+
+    <!-- Firebase v13.4.0 Compat SDK (Shares v13 auth session with ../core/firebase-init.js & /profile/ while keeping v8 syntax for ../looper/looper.4.5.7.js) -->
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-storage-compat.js"></script>
+    <script>
+        // Offline resilient fallback if gstatic is unreachable
+        if (typeof window.firebase === 'undefined') {
+            window.firebase = {
+                apps: [],
+                initializeApp: function () { this.apps.push({}); },
+                firestore: function () {
+                    return {
+                        collection: function () {
+                            return {
+                                doc: function () {
+                                    return {
+                                        get: async function () { return { exists: false }; },
+                                        set: async function () { },
+                                        onSnapshot: function () { return function () { }; }
+                                    };
+                                }
+                            };
+                        }
+                    };
+                },
+                storage: function () {
+                    const makeRef = () => ({
+                        child: makeRef,
+                        listAll: async () => ({ items: [] }),
+                        getDownloadURL: async () => ''
+                    });
+                    return { ref: makeRef };
+                },
+                auth: function () {
+                    return { onAuthStateChanged: function () { } };
+                }
+            };
+            window.firebase.firestore.FieldValue = { serverTimestamp: () => Date.now() };
+        }
+    </script>
+</head>
+
+<body>
+    <!-- SCHOOL OF LILA AUTH & MEMBERSHIP GATE OVERLAY -->
+    <div id="shalaAuthGateOverlay" class="shala-auth-gate-overlay" style="display:none;" role="dialog" aria-modal="true"
+        aria-label="School of Lila Account">
+        <div id="shalaAuthLoadingBox" class="shala-auth-gate-card">
+            <img src="../images/fullvinyasa_logo_web_white.png" alt="Fullvinyasa" class="shala-auth-logo"
+                onerror="this.style.display='none'" />
+            <p class="shala-auth-status-text">Checking your School of Lila session…</p>
+        </div>
+        <div id="shalaAuthDeniedBox" class="shala-auth-gate-card" style="display:none;">
+            <img src="../images/fullvinyasa_logo_web_white.png" alt="Fullvinyasa" class="shala-auth-logo"
+                onerror="this.style.display='none'" />
+            <h2 class="shala-auth-title">Membership Required</h2>
+            <p class="shala-auth-status-text">Digital access to Fullvinyasa Studio requires an active School of Lila
+                membership.</p>
+            <a href="/profile/" class="btn-play-main shala-auth-profile-btn">Manage Membership on Profile</a>
+        </div>
+    </div>
+
+    <!-- SCHOOL OF LILA SHARED ECOSYSTEM HEADER (Scrolls away during class so .studio-topbar stays pinned at top: 0) -->
+    <lila-header id="studioLilaHeader" theme="dark" width="full" compact="true" sticky="false"></lila-header>
+
+    <!-- TOP BAR CONTRACT (Zone 1: Classic Fullvinyasa Logo | Zone 2: Nav Links | Zone 3: Looper & Sound) -->
+    <header class="studio-topbar">
+        <a href="#player" onclick="window.setStudioViewTab('player'); return false;" class="studio-brand"
+            title="Fullvinyasa Studio">
+            <img id="topbarPrimaryLogo" src="../images/fullvinyasa_logo_web_white.png" alt="Fullvinyasa"
+                class="topbar-fv-logo"
+                onerror="window.handleStudioLogoError && window.handleStudioLogoError(this, 'topbar')" />
+            <span id="topbarBrandTextFallback" class="topbar-brand-fallback" style="display:none;">FULLVINYASA</span>
+            <span class="topbar-studio-tag">STUDIO</span>
+        </a>
+
+        <nav class="studio-nav" aria-label="Studio Admin Views">
+            <button type="button" id="topNav_player" class="studio-nav-link admin-only-tab active" style="display:none;"
+                onclick="window.setStudioViewTab('player')">
+                Player
+            </button>
+            <button type="button" id="topNav_editor" class="studio-nav-link admin-only-tab" style="display:none;"
+                onclick="window.setStudioViewTab('editor')">
+                Pose Config Editor
+            </button>
+            <button type="button" id="topNav_media" class="studio-nav-link admin-only-tab" style="display:none;"
+                onclick="window.setStudioViewTab('media')">
+                Storage &amp; Local Media
+            </button>
+        </nav>
+
+        <div style="display:flex;align-items:center;gap:0.45rem;">
+            <button type="button" id="pwaInstallBtn" class="btn-icon-step pwa-install-btn" style="display:none;"
+                onclick="window.triggerStudioPWAInstall()"
+                title="Install Fullvinyasa Studio to your desktop or home screen">
+                <svg class="pwa-install-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Install App</span>
+            </button>
+            <button type="button" id="adminUnlockBtn" class="btn-icon-step"
+                style="min-height:36px;padding:0 0.65rem;font-size:0.76rem;opacity:0.75;"
+                onclick="window.toggleAdminTabs()" title="Show / Hide Creator Admin Tabs (Pose Config &amp; Storage)">
+                ⚙ Admin
+            </button>
+            <button type="button" class="studio-topbar-cta" onclick="window.toggleLooperDrawer()">
+                Looper &amp; Sound
+            </button>
+        </div>
+    </header>
+
+    <main class="studio-main">
+        <!-- CLEAN WORKSPACE HEADER STRIP -->
+        <section class="studio-context-strip" aria-label="Session Summary">
+            <div class="studio-context-meta">
+                <span>Class: <strong id="contextDayThemeLabel">Monday (6ABC • Hip Openings)</strong></span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>Total Time: <strong id="contextTotalDuration" class="tabular-nums">42 min</strong></span>
+            </div>
+
+            <div class="studio-tier-Order" role="group" aria-label="Player Screen Mode">
+                <button type="button" id="tierBtnFullscreen" class="tier-btn active"
+                    onclick="window.togglePlayerFullscreen()" title="Open video stage in YouTube-style Fullscreen (F)">
+                    ⛶ Fullscreen Video
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 1: PRACTICE PLAYER + DYNAMIC SEQUENCE BUILDER -->
+        <section id="studioWorkspaceSection" class="studio-grid">
+            <!-- LEFT COLUMN: 16:9 BEAT-LOCKED PLAYER STAGE -->
+            <div class="player-stage-wrap">
+                <div id="playerViewport" class="player-viewport">
+                    <!-- Dual Pre-Fetched Video Slots for Zero-Gap Switching -->
+                    <video id="studioVideoSlot_0" class="player-video-el" playsinline webkit-playsinline muted
+                        preload="auto"></video>
+                    <video id="studioVideoSlot_1" class="player-video-el" playsinline webkit-playsinline muted
+                        preload="auto"></video>
+
+                    <!-- Dual Pre-Fetched Verbal Instruction Audio Slots -->
+                    <audio id="studioAudioSlot_0" preload="auto" crossorigin="anonymous"></audio>
+                    <audio id="studioAudioSlot_1" preload="auto" crossorigin="anonymous"></audio>
+
+                    <!-- Nullvinyasa (NV) Calm Still Posture Image -->
+                    <img id="studioNVImage" class="player-nv-image" alt="Nullvinyasa Yin Posture"
+                        referrerpolicy="no-referrer" />
+
+                    <!-- Nullvinyasa (NV) Artistic Transparent Line-Art Illustration -->
+                    <div id="studioNVArtStage" class="player-nv-art-stage" aria-hidden="true"></div>
+
+                    <!-- Stage Brand Emblem Backdrop (Shown during Looper Setup & 4-Breath Intro when no video is playing) -->
+                    <div id="stageBrandBackdrop" class="stage-brand-backdrop active">
+                        <div class="stage-intro-aura" aria-hidden="true"></div>
+                        <img id="stageBackdropMainLogo" src="../images/fullvinyasa_logo_web_white.png" alt="Fullvinyasa"
+                            class="stage-backdrop-fv-logo"
+                            onerror="window.handleStudioLogoError && window.handleStudioLogoError(this, 'backdrop')" />
+                        <span id="stageBackdropTextFallback" class="stage-backdrop-text-fallback"
+                            style="display:none;">FULLVINYASA</span>
+                        <div id="stageBackdropThemeLabel" class="stage-backdrop-theme-label" style="display:none;">
+                        </div>
+                        <div id="stageBackdropCueText" class="stage-backdrop-cue">Press Start Practice to begin, or open
+                            Looper &amp; Sound to customize your mix.</div>
+                        <div id="stageIntroBreathBars" class="stage-intro-breath-bars" style="display:none;"
+                            aria-hidden="true">
+                            <span class="intro-breath-bar" data-step="1"></span>
+                            <span class="intro-breath-bar" data-step="2"></span>
+                            <span class="intro-breath-bar" data-step="3"></span>
+                            <span class="intro-breath-bar" data-step="4"></span>
+                        </div>
+                        <button type="button" id="stageBackdropLooperBtn" class="stage-backdrop-action-btn"
+                            onclick="window.toggleLooperDrawer(true)">
+                            Open Looper &amp; Sound
+                        </button>
+                    </div>
+
+                    <!-- Discreet Corner Watermark on 16:9 Stage -->
+                    <img id="stageCornerWatermark" src="../images/fullvinyasa_logo_web_white.png" alt=""
+                        class="stage-corner-watermark" aria-hidden="true"
+                        onerror="window.handleStudioLogoError && window.handleStudioLogoError(this, 'watermark')" />
+
+                    <!-- Draggable & Corner-Resizable Live Webcam Overlay (Pro / Group Stream Tier) -->
+                    <div id="studioWebcamOverlay" class="studio-webcam-overlay" style="display:none;">
+                        <div id="studioWebcamDragBar" class="studio-webcam-bar" title="Drag to reposition camera">
+                            <span class="webcam-live-badge">
+                                <span class="webcam-live-dot"></span>
+                                <span id="webcamLiveText">LIVE CAM</span>
+                                <select id="webcamDeviceSelect" class="webcam-cam-select" style="display:none;"
+                                    onchange="window.switchStudioWebcamDevice(this.value)"
+                                    title="Switch Camera (Webcam / OBS Virtual Camera)"
+                                    aria-label="Select Camera"></select>
+                            </span>
+                            <div class="webcam-bar-actions">
+                                <button type="button" id="webcamLayoutModeBtn" class="webcam-mini-btn"
+                                    onclick="window.toggleWebcamLayoutMode()"
+                                    title="Switch between Docked Side and Floating Camera">Float</button>
+                                <button type="button" class="webcam-mini-btn" onclick="window.toggleWebcamMirror()"
+                                    title="Mirror Camera Horizontally">Flip</button>
+                                <button type="button" class="webcam-mini-btn" onclick="window.toggleStudioWebcam(false)"
+                                    title="Turn Off Live Cam">×</button>
+                            </div>
+                        </div>
+                        <video id="studioWebcamVideo" class="studio-webcam-video mirrored" autoplay playsinline
+                            webkit-playsinline muted></video>
+                        <div class="webcam-resize-handle handle-sw" data-resize-dir="sw"
+                            title="Drag corner to resize camera" aria-label="Resize camera from bottom-left"></div>
+                        <div class="webcam-resize-handle handle-se" data-resize-dir="se"
+                            title="Drag corner to resize camera" aria-label="Resize camera from bottom-right"></div>
+                    </div>
+
+                    <!-- High-Definition Analog Visual Stage & HUD -->
+                    <div id="playerVisualCanvas" class="player-visual-canvas side-breath-mode">
+                        <div class="stage-top-hud">
+                            <div>
+                                <div id="stagePreRollBadge" class="stage-preroll-badge" style="display:none;">LOOPER
+                                    ACTIVE · READY FOR PRACTICE</div>
+                                <h1 id="stageBlockTitle" class="stage-block-title">Intro • Breath &amp; Locks</h1>
+                                <div id="stageBlockSubtitle" class="stage-block-subtitle" style="display:none;"></div>
+                            </div>
+                            <div class="stage-clock-readout">
+                                <div id="stageBlockTimeRemaining" class="stage-breath-large tabular-nums">0:29</div>
+                                <div id="stageSubClockReadout" class="stage-sub-clock tabular-nums"
+                                    style="display:none;"></div>
+                                <div id="stageTotalTimeRemaining" class="stage-total-time-sub tabular-nums">Total 42:00
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="stageCenterFocus" class="stage-center-focus">
+                            <div class="looper-breath-frame">
+                                <div id="stageAsanaHoldBadge" class="stage-asana-hold-badge tabular-nums"
+                                    aria-live="polite">
+                                    <span id="stageAsanaHoldCount" class="stage-asana-hold-count"></span>
+                                </div>
+                                <div id="looperBreathOrb" class="looper-breath-orb"></div>
+                                <span id="somaticPhaseWord" class="somatic-phase-word">Inhale</span>
+                                <div id="stageBreathCueBadge" class="stage-breath-cue-badge" aria-live="polite"></div>
+                            </div>
+                        </div>
+
+                        <div class="stage-bottom-hud">
+                            <div class="stage-footer-row">
+                                <span id="stageNextBlockPreview" class="stage-next-preview-text">Next: Sun Salutation A
+                                    (2×)</span>
+                                <div class="stage-fullscreen-controls">
+                                    <button type="button" id="stageFsPlayBtn" class="stage-corner-btn stage-fs-only-btn"
+                                        onclick="document.getElementById('studioPlayPauseBtn')?.click()"
+                                        title="Start Practice" aria-label="Start Practice">
+                                        <svg class="stage-btn-icon" viewBox="0 0 24 24" fill="currentColor"
+                                            aria-hidden="true">
+                                            <path d="M8 5.5v13l11-6.5-11-6.5z" />
+                                        </svg>
+                                    </button>
+                                    <button type="button" id="stageFsNextBtn" class="stage-corner-btn stage-fs-only-btn"
+                                        onclick="document.getElementById('studioNextBlockBtn')?.click()"
+                                        title="Next Pose" aria-label="Next Pose">
+                                        <svg class="stage-btn-icon" viewBox="0 0 24 24" fill="currentColor"
+                                            aria-hidden="true">
+                                            <path d="M6 6v12l8.5-6L6 6zm10 0h2v12h-2V6z" />
+                                        </svg>
+                                    </button>
+                                    <button type="button" id="stageFullscreenBtn" class="stage-corner-btn"
+                                        onclick="window.togglePlayerFullscreen()" title="Fullscreen (F)"
+                                        aria-label="Fullscreen">
+                                        <svg class="stage-btn-icon" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transport & Instruction Voice Bar -->
+                <div class="player-controls-strip">
+                    <div class="transport-btn-group">
+                        <button type="button" id="studioPlayPauseBtn" class="btn-play-main"
+                            title="Start the 4-Breath Intro (Breath &amp; Locks) and automatically flow into Sun Salutation A">
+                            Start Practice
+                        </button>
+                        <button type="button" id="studioPrevBlockBtn" class="btn-icon-step" title="Previous Block">
+                            Prev
+                        </button>
+                        <button type="button" id="studioNextBlockBtn" class="btn-icon-step" title="Next Block">
+                            Next
+                        </button>
+                        <button type="button" id="stageLayoutToggleBtn" class="btn-icon-step active"
+                            onclick="window.toggleStageBreathLayout()"
+                            title="Toggle Breathing Circle between Side (Stream/Video) and Center">
+                            Breath: Side
+                        </button>
+                        <button type="button" id="studioWebcamToggleBtn" class="btn-icon-step"
+                            onclick="window.toggleStudioWebcam()" title="Turn On / Off Live Webcam in Stage">
+                            Live Cam
+                        </button>
+                    </div>
+
+                    <div class="voice-slider-group">
+                        <label for="instructionVoiceSlider" class="voice-slider-label">
+                            Instruction Voice: <strong id="instructionVoiceValue" class="tabular-nums">85%</strong>
+                        </label>
+                        <input type="range" id="instructionVoiceSlider" class="studio-range" min="0" max="100"
+                            value="85" />
+                    </div>
+                </div>
+
+                <!-- Private Stream Control Strip (Calm Instructor Quota & Bearer-Authenticated Start) -->
+                <div id="privateStreamStrip" class="private-stream-strip">
+                    <div class="private-stream-controls">
+                        <button type="button" id="privateStreamStartBtn" class="btn-icon-step private-stream-btn"
+                            onclick="window.togglePrivateStreamSession()">
+                            Start Private Stream
+                        </button>
+                        <span id="privateStreamQuotaNote" class="private-stream-quota-note"
+                            style="display:none;"></span>
+                    </div>
+                    <p id="privateStreamExhaustedMsg" class="private-stream-exhausted-msg" style="display:none;"
+                        role="status">
+                        You've used your private streams for this billing cycle. Adjust your monthly pace on your <a
+                            href="/profile/" class="private-stream-profile-link">Profile</a> for more.
+                    </p>
+                    <p id="privateStreamFeedbackMsg" class="private-stream-feedback-msg" style="display:none;"
+                        role="status" aria-live="polite"></p>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: SEQUENCE BUILDER & PLAYLIST QUEUE -->
+            <aside class="builder-panel" aria-label="Sequence Builder and Playlist">
+                <div>
+                    <div class="panel-section-header">
+                        <h2 class="panel-section-title">01. Daily #FV30plus Focus</h2>
+                        <span class="panel-section-sub">Tap day to switch core family</span>
+                    </div>
+                    <div id="dayThemeScroller" class="day-scroller" style="margin-top: 0.65rem;"></div>
+                </div>
+
+                <div class="builder-options-row">
+                    <div class="control-field">
+                        <label for="standingBalanceToggle" class="control-label">Standing Balance</label>
+                        <label
+                            style="display:flex;align-items:center;gap:0.5rem;min-height:42px;padding:0 0.75rem;background:var(--bg-elevated);border:1px solid var(--border-hairline);border-radius:var(--radius-inner);cursor:pointer;font-size:0.84rem;">
+                            <input type="checkbox" id="standingBalanceToggle" checked />
+                            <span>Include Sequence</span>
+                        </label>
+                    </div>
+
+                    <div class="control-field">
+                        <label for="savasanaMinutesSelect" class="control-label">Savasana Stillness</label>
+                        <select id="savasanaMinutesSelect" class="studio-select">
+                            <option value="3" selected>3 min + 45s Fade (#FV30+)</option>
+                            <option value="5">5 min + 45s Fade</option>
+                            <option value="8">8 min + 45s Fade</option>
+                            <option value="10">10 min + 60s Fade</option>
+                        </select>
+                    </div>
+
+                    <div class="control-field">
+                        <label for="intentFilterSelect" class="control-label">Pose Filter</label>
+                        <select id="intentFilterSelect" class="studio-select">
+                            <option value="all" selected>All Families (6–12)</option>
+                            <option value="mobility">Mobility &amp; Flexibility</option>
+                            <option value="strength">Core &amp; Arm Strength</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Seated Pose Selector (Blocks Method: Ordered 6 -> 12; A & B independent; C needs A or B except 11C) -->
+                <div>
+                    <div class="panel-section-header" style="align-items:center;">
+                        <div>
+                            <h3 class="panel-section-title">02. Seated Poses (6A–12C)</h3>
+                            <span id="poseSectionSubLabel" class="panel-section-sub">Tap any pose on/off · C needs A or
+                                B (except 11C)</span>
+                        </div>
+                        <button type="button" class="btn-icon-step"
+                            style="min-height:30px;padding:0 0.6rem;font-size:0.74rem;"
+                            onclick="window.clearAllSeatedPoses()" title="Uncheck all seated poses">
+                            Clear
+                        </button>
+                    </div>
+                    <div id="extraPoseMatrix" class="pose-matrix-grid" style="margin-top: 0.6rem;"></div>
+                </div>
+
+                <!-- Nullvinyasa (NV) Yin Pose Pool -->
+                <div>
+                    <div class="panel-section-header" style="align-items:center;">
+                        <div>
+                            <h3 class="panel-section-title">03. Nullvinyasa (NV) Poses</h3>
+                            <span class="panel-section-sub">8B/side default · +2 Breaths transition between poses</span>
+                        </div>
+                        <button type="button" class="btn-icon-step"
+                            style="min-height:30px;padding:0 0.6rem;font-size:0.74rem;"
+                            onclick="window.resetNVBreathsToFactory()"
+                            title="Reset all Nullvinyasa poses to factory 8 breaths per side">
+                            Reset 8B
+                        </button>
+                    </div>
+                    <div id="nvPoseSelectorGrid" class="nv-pose-thumb-grid" style="margin-top: 0.65rem;"></div>
+                </div>
+
+                <!-- Active Practice Sequence Queue -->
+                <div>
+                    <div class="panel-section-header">
+                        <h3 class="panel-section-title">04. Class Sequence</h3>
+                        <span class="panel-section-sub">Tap section to queue on next loop (2× for instant)</span>
+                    </div>
+                    <div id="playlistQueueContainer" class="playlist-list" style="margin-top: 0.5rem;"></div>
+                </div>
+            </aside>
+        </section>
+
+        <!-- TAB 2: ADMIN BREATH HOLD & CUE STUDIO (POSES.JSON) -->
+        <section id="poseEditorSection" class="config-editor-section" style="display:none;">
+            <div class="panel-section-header" style="flex-wrap:wrap;">
+                <div>
+                    <h2 class="panel-section-title">Breath Hold &amp; Visual Cue Editor (<code>poses.json</code>)</h2>
+                    <p class="panel-section-sub" style="margin-top:0.25rem;">
+                        Changes save immediately in your browser for live testing. When finished, click <strong>Download
+                            poses.json</strong> or <strong>Copy poses.json</strong> to update your project file.
+                    </p>
+                </div>
+                <div class="transport-btn-group">
+                    <button type="button" id="copyPosesJsonBtn" class="btn-play-main"
+                        onclick="window.copyPosesJsonToClipboard()">
+                        Copy poses.json
+                    </button>
+                    <button type="button" class="btn-icon-step" onclick="window.downloadPosesJsonFile()">
+                        Download poses.json
+                    </button>
+                </div>
+            </div>
+
+            <!-- VISUAL 8-BREATH CUE & HOLD GRID + SYNCED VIDEO PREVIEW -->
+            <div id="breathGridWorkbench" class="breath-grid-workbench">
+                <div class="breath-grid-header">
+                    <div class="breath-grid-nav">
+                        <button type="button" id="breathGridPrevBtn" class="btn-icon-step"
+                            style="min-height:36px;padding:0 0.65rem;" onclick="window.stepBreathGridPose(-1)"
+                            title="Previous Pose">←</button>
+                        <select id="breathGridPoseSelect" class="studio-select breath-grid-select"
+                            onchange="window.selectBreathGridPose(this.value)"
+                            aria-label="Select Pose to Edit Breaths"></select>
+                        <button type="button" id="breathGridNextBtn" class="btn-icon-step"
+                            style="min-height:36px;padding:0 0.65rem;" onclick="window.stepBreathGridPose(1)"
+                            title="Next Pose">→</button>
+                    </div>
+
+                    <div class="breath-grid-mode-switch" role="group" aria-label="Grid Click Mode">
+                        <button type="button" id="breathModeSeekBtn" class="breath-mode-btn active"
+                            onclick="window.setBreathGridClickMode('seek')"
+                            title="Click any breath cell to jump video there without changing holds (double-click to toggle hold)">
+                            Click: Seek Video
+                        </button>
+                        <button type="button" id="breathModeMarkBtn" class="breath-mode-btn"
+                            onclick="window.setBreathGridClickMode('mark')"
+                            title="Click any breath cell to seek video AND toggle hold (Shift+Click for range)">
+                            Click: Mark Holds
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SYNCED VIDEO PREVIEW DECK -->
+                <div class="breath-preview-deck">
+                    <div class="breath-preview-video-wrap">
+                        <video id="breathGridPreviewVideo" class="breath-preview-video" playsinline webkit-playsinline
+                            muted preload="metadata"></video>
+                        <div id="breathPreviewOverlay" class="breath-preview-overlay">
+                            <span id="breathPreviewPhaseBadge" class="breath-preview-phase-pill tabular-nums">B1 · Bar 1
+                                · Inhale</span>
+                            <span id="breathPreviewHoldBadge" class="breath-preview-hold-pill tabular-nums"
+                                style="display:none;"></span>
+                        </div>
+                        <div id="breathPreviewCueOverlay" class="breath-preview-cue-pill" style="display:none;"></div>
+                        <div id="breathPreviewEmptyMsg" class="breath-preview-empty" style="display:none;">Loading video
+                            preview...</div>
+                    </div>
+
+                    <div class="breath-preview-controls">
+                        <div class="breath-preview-readout-row">
+                            <strong id="breathPreviewPosLabel" class="tabular-nums">Breath 1 / 16 · Bar 1</strong>
+                            <span id="breathPreviewTimeLabel" class="tabular-nums"
+                                style="color:var(--text-secondary);">0:00 / 1:56</span>
+                        </div>
+
+                        <div class="breath-preview-transport">
+                            <button type="button" id="breathPreviewPlayBtn" class="btn-play-main"
+                                style="min-height:36px;padding:0 0.9rem;font-size:0.82rem;"
+                                onclick="window.toggleBreathPreviewPlay()">
+                                ▶ Play
+                            </button>
+                            <button type="button" class="btn-icon-step"
+                                style="min-height:36px;padding:0 0.55rem;font-size:0.78rem;"
+                                onclick="window.stepBreathPreview(-2)"
+                                title="Jump back 1 Looper bar (2 breaths)">−2B</button>
+                            <button type="button" class="btn-icon-step"
+                                style="min-height:36px;padding:0 0.55rem;font-size:0.78rem;"
+                                onclick="window.stepBreathPreview(-1)" title="Jump back 1 breath">−1B</button>
+                            <button type="button" class="btn-icon-step"
+                                style="min-height:36px;padding:0 0.55rem;font-size:0.78rem;"
+                                onclick="window.stepBreathPreview(1)" title="Jump forward 1 breath">+1B</button>
+                            <button type="button" class="btn-icon-step"
+                                style="min-height:36px;padding:0 0.55rem;font-size:0.78rem;"
+                                onclick="window.stepBreathPreview(2)"
+                                title="Jump forward 1 Looper bar (2 breaths)">+2B</button>
+                        </div>
+
+                        <div class="breath-preview-quick-row">
+                            <button type="button" id="breathQuickHoldBtn" class="btn-icon-step breath-quick-hold-btn"
+                                onclick="window.toggleHoldAtPreviewBreath()"
+                                title="Mark or unmark the currently active playhead breath as a countdown hold">
+                                + Mark Hold on B1
+                            </button>
+                            <button type="button" id="breathQuickCueBtn" class="btn-icon-step"
+                                style="min-height:34px;padding:0 0.65rem;font-size:0.78rem;"
+                                onclick="window.openCueEditorAtPreviewBreath()"
+                                title="Add or edit an optional visual cue on the current playhead breath">
+                                ✎ Cue B1
+                            </button>
+                            <div class="breath-preview-speed-group" role="group" aria-label="Preview Playback Speed">
+                                <button type="button" class="breath-speed-btn active" data-rate="1"
+                                    onclick="window.setBreathPreviewRate(1)">1×</button>
+                                <button type="button" class="breath-speed-btn" data-rate="1.5"
+                                    onclick="window.setBreathPreviewRate(1.5)">1.5×</button>
+                                <button type="button" class="breath-speed-btn" data-rate="2"
+                                    onclick="window.setBreathPreviewRate(2)">2×</button>
+                            </div>
+                            <button type="button" id="breathPreviewMuteBtn" class="btn-icon-step"
+                                style="min-height:32px;padding:0 0.55rem;font-size:0.74rem;"
+                                onclick="window.toggleBreathPreviewMute()" title="Toggle video preview audio">
+                                Muted
+                            </button>
+                        </div>
+
+                        <div class="breath-grid-meta-bar">
+                            <div id="breathGridSummary" class="breath-grid-summary tabular-nums"></div>
+                            <div class="breath-grid-actions">
+                                <button type="button" class="btn-icon-step"
+                                    style="min-height:30px;padding:0 0.55rem;font-size:0.73rem;"
+                                    onclick="window.clearBreathGridPoseHolds()"
+                                    title="Clear all hold countdowns on this pose">
+                                    Clear Holds
+                                </button>
+                                <button type="button" class="btn-icon-step"
+                                    style="min-height:30px;padding:0 0.55rem;font-size:0.73rem;"
+                                    onclick="window.clearBreathGridPoseCues()"
+                                    title="Clear all optional text cues on this pose">
+                                    Clear Cues
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="breath-grid-hint-line" id="breathGridModeHint">
+                    Rows of 8 breaths grouped in <strong>2-breath Looper pairs</strong>. Click any cell to jump the
+                    video there; <strong>double-click</strong> (or switch to <em>Mark Holds</em>) to toggle countdown
+                    holds. Click <strong>✎</strong> for an optional cue.
+                </div>
+
+                <div id="breathGridRows" class="breath-grid-rows"></div>
+
+                <!-- Optional Per-Breath Visual Cue Editor Bar -->
+                <div id="breathCueEditorBar" class="breath-cue-editor-bar" style="display:none;">
+                    <div class="breath-cue-editor-label">
+                        <strong id="breathCueEditorTitle" class="tabular-nums">Breath 1</strong>
+                        <span id="breathCueEditorTime" class="breath-cue-editor-time tabular-nums">0:00</span>
+                    </div>
+                    <input type="text" id="breathCueTextInput" class="studio-input breath-cue-input" maxlength="48"
+                        placeholder="Optional visual cue for this breath (e.g. Switch sides, Look forward...)" />
+                    <div class="breath-cue-editor-btns">
+                        <button type="button" class="btn-icon-step"
+                            style="min-height:36px;padding:0 0.7rem;font-size:0.78rem;"
+                            onclick="window.saveSelectedBreathCue()">Save Cue</button>
+                        <button type="button" class="btn-icon-step"
+                            style="min-height:36px;padding:0 0.6rem;font-size:0.78rem;"
+                            onclick="window.clearSelectedBreathCue()">Clear</button>
+                        <button type="button" class="btn-icon-step"
+                            style="min-height:36px;padding:0 0.6rem;font-size:0.78rem;"
+                            onclick="window.closeBreathCueEditor()" title="Close cue editor">×</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROTECTED METADATA DRAWER (COLLAPSED & READ-ONLY BY DEFAULT TO PREVENT ACCIDENTAL EDITS) -->
+            <details id="advancedPoseMetadataDetails" class="metadata-protected-drawer">
+                <summary class="metadata-protected-summary">
+                    <span>🔒 Protected Pose Metadata (Names, Breath Counts &amp; File Paths)</span>
+                    <span id="metadataLockStatusTag" class="metadata-lock-tag">Read-Only</span>
+                </summary>
+
+                <div class="metadata-protected-toolbar">
+                    <span class="panel-section-sub">
+                        Fields below are locked to prevent accidental edits to pose names, breath durations, or Firebase
+                        paths.
+                    </span>
+                    <div class="transport-btn-group">
+                        <button type="button" id="toggleMetadataUnlockBtn" class="btn-icon-step"
+                            style="min-height:34px;padding:0 0.75rem;font-size:0.78rem;"
+                            onclick="window.togglePoseMetadataLock()">
+                            🔓 Unlock Metadata Fields
+                        </button>
+                        <button type="button" id="resetPosesDefaultsBtn" class="btn-icon-step"
+                            style="min-height:34px;padding:0 0.75rem;font-size:0.78rem;"
+                            onclick="window.resetPosesJsonToDefaults()">
+                            Reset All to Factory poses.json
+                        </button>
+                    </div>
+                </div>
+
+                <div class="config-table-wrap">
+                    <table class="config-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Pose Title</th>
+                                <th>Symmetry</th>
+                                <th>Breaths</th>
+                                <th>Exact Beats &amp; Duration</th>
+                                <th>Holds &amp; Cues</th>
+                                <th>Firebase Video / Image Path</th>
+                                <th>Firebase Voiceover Path</th>
+                            </tr>
+                        </thead>
+                        <tbody id="poseConfigTableBody"></tbody>
+                    </table>
+                </div>
+            </details>
+        </section>
+
+        <!-- TAB 3: FIREBASE STORAGE & INSTANT LOCAL MEDIA DROP TESTER -->
+        <section id="mediaStorageSection" class="config-editor-section" style="display:none;">
+            <h2 class="panel-section-title">Firebase Storage &amp; Local Media Tester</h2>
+            <p class="panel-section-sub" style="margin-top:0.35rem;">
+                FV Studio connects to The School of Lila Firebase Storage bucket
+                (<code>the-school-of-lila.firebasestorage.app</code>). While Looper samples load from
+                <code>Samples/</code>, pose videos, voiceovers, and images resolve from <code>Studio/Video/</code>,
+                <code>Studio/Audio/</code>, and <code>Studio/Images/</code>.
+            </p>
+
+            <div class="quick-sound-grid" style="margin-top:1.25rem;">
+                <div class="sound-card">
+                    <h3 class="panel-section-title">Test Local Video / Audio Files Immediately</h3>
+                    <p class="panel-section-sub">
+                        Select any <code>.mp4</code>, <code>.mp3</code>, or <code>.jpg</code> files from your computer
+                        (e.g. <code>Sun_A_2x.mp4</code>, <code>Sun_A_2x_vo.mp3</code>, <code>6A.mp4</code>) to test
+                        zero-gap playback right now before uploading to Firebase Storage.
+                    </p>
+                    <input type="file" id="localMediaFileInput" multiple accept="video/*,audio/*,image/*"
+                        class="studio-input" style="margin-top:0.5rem;" />
+                    <p id="localMediaDropStatus" class="panel-section-sub"
+                        style="color:var(--accent-amber);margin-top:0.4rem;">
+                        No local files attached yet. Using Firebase Storage / Visual Stage fallback.
+                    </p>
+                </div>
+
+                <div class="sound-card">
+                    <h3 class="panel-section-title">Firebase Storage Folder Structure (the-school-of-lila)</h3>
+                    <p class="panel-section-sub tabular-nums" style="line-height:1.7;">
+                        Samples/Kick/ (Looper Kick Pool)<br />
+                        Samples/Perc/ (Looper Clack &amp; Perc Pool)<br />
+                        Samples/Ambient/ (Nature Stems e.g. Fire.wav)<br />
+                        Studio/Video/SUN_A_2X.mp4, SUN_B_2X.mp4, STANDING_BALANCE.mp4, 6A.mp4...<br />
+                        Studio/Audio/SUN_A_2X_vo.mp3, SUN_B_2X_vo.mp3, 6A_vo.mp3...<br />
+                        Studio/Images/CATERPILLAR.jpg, BUTTERFLY.jpg, SWAN.jpg, SAVASANA.jpg...
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- STICKY BOTTOM TRANSPORT & LOOPER DRAWER TRIGGER -->
+    <footer class="studio-bottom-bar">
+        <div class="transport-btn-group">
+            <button type="button" id="bottomBarPlayBtn" class="btn-icon-step">
+                Start Practice
+            </button>
+            <span id="bottomBarStatusText" class="bottom-bar-status tabular-nums">
+                FV Scene · Stage A (81 Hz) · 66 BPM
+            </span>
+        </div>
+
+        <button type="button" class="drawer-trigger-btn" onclick="window.toggleLooperDrawer()">
+            <span>Looper / Sound</span>
+            <span aria-hidden="true">▴</span>
+        </button>
+    </footer>
+
+    <!-- SLIDE-UP LOOPER / SOUND DRAWER (CONTAINS QUICK MIXER + NATIVE LOOPER v4.5.7 MOUNT) -->
+    <div id="looperDrawerBackdrop" class="looper-drawer-backdrop" onclick="window.toggleLooperDrawer(false)"></div>
+    <aside id="looperDrawerSheet" class="looper-drawer-sheet" aria-label="Looper and Sound Controls">
+        <div class="drawer-handle-bar"></div>
+        <div class="drawer-header">
+            <div>
+                <h2 class="panel-section-title">Fullvinyasa Looper v4.5.7 Sound Engine</h2>
+                <p id="sceneStatusText" class="panel-section-sub">Master Clock &amp; Binaural Drone Active</p>
+            </div>
+            <div class="transport-btn-group">
+                <button type="button" id="drawerLooperPlayBtn" class="btn-icon-step"
+                    onclick="window.toggleDrawerLooperPlay()" title="Play or Stop the Looper preview">
+                    Stop Looper
+                </button>
+                <button type="button" class="btn-icon-step"
+                    onclick="window.LooperBridge && window.LooperBridge.triggerNVChime('single')">
+                    Single Chime
+                </button>
+                <button type="button" class="btn-icon-step"
+                    onclick="window.LooperBridge && window.LooperBridge.triggerNVChime('double')">
+                    Double Chime
+                </button>
+                <button type="button" class="btn-icon-step" onclick="window.toggleLooperDrawer(false)">
+                    Done ▾
+                </button>
+            </div>
+        </div>
+
+        <div class="drawer-body">
+            <!-- Per-Section Isolated Session Editor Bar (FV / NV / RELAX stay completely independent) -->
+            <div class="drawer-scene-bar">
+                <div class="drawer-scene-tabs" role="tablist" aria-label="Edit Looper Section">
+                    <button type="button" id="drawerSceneTab_FV" class="drawer-scene-tab active"
+                        onclick="window.selectDrawerLooperScene('FV')">
+                        <span>FV · Active Flow (8B)</span>
+                        <span class="scene-mod-dot" title="Customized for this session"></span>
+                    </button>
+                    <button type="button" id="drawerSceneTab_NV" class="drawer-scene-tab"
+                        onclick="window.selectDrawerLooperScene('NV')">
+                        <span>NV · Nullvinyasa (16B)</span>
+                        <span class="scene-mod-dot" title="Customized for this session"></span>
+                    </button>
+                    <button type="button" id="drawerSceneTab_RELAX" class="drawer-scene-tab"
+                        onclick="window.selectDrawerLooperScene('RELAX')">
+                        <span>RELAX · Savasana</span>
+                        <span class="scene-mod-dot" title="Customized for this session"></span>
+                    </button>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+                    <span class="drawer-scene-note">Tweaks flow Left → Right (FV → NV → Relax). Drum mutes &amp; Relax
+                        silence stay independent.</span>
+                    <button type="button" id="drawerResetSceneBtn" class="btn-icon-step"
+                        style="min-height:32px;padding:0 0.65rem;font-size:0.74rem;"
+                        onclick="window.resetCurrentDrawerScene()"
+                        title="Restore factory defaults for the selected section">
+                        Reset Section
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Instructor Controls (Locked at 66 BPM) -->
+            <div class="quick-sound-grid">
+                <div class="sound-card">
+                    <label for="quickGrooveSelect" class="control-label">Master Groove Pattern (66 BPM)</label>
+                    <select id="quickGrooveSelect" class="studio-select">
+                        <option value="heartbeat_nod">1. Heartbeat &amp; Nod (Teardrop Trip-Hop)</option>
+                        <option value="jocke_break">2. Breakbeat</option>
+                        <option value="reggae_onedrop">3. Reggae One-Drop Dub (Meditative)</option>
+                        <option value="dub_stepper">4. Midnight Dub (Lazy Bounce)</option>
+                        <option value="deep_meditative">5. Shamanic Heartbeat (Earth Ceremony)</option>
+                    </select>
+                </div>
+
+                <div class="sound-card">
+                    <label for="quickDrumSlider" class="control-label">Rhythm Master: <strong id="quickDrumVal"
+                            class="tabular-nums">80%</strong></label>
+                    <input type="range" id="quickDrumSlider" class="studio-range" min="0" max="100" value="80" />
+
+                    <div
+                        style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.35rem;padding-top:0.45rem;border-top:1px solid var(--border-hairline);">
+                        <div style="display:grid;grid-template-columns:68px 1fr 38px;align-items:center;gap:0.45rem;">
+                            <button type="button" id="quickMuteBtn_Kick" class="btn-icon-step drone-preset-btn active"
+                                style="min-height:30px;padding:0 0.35rem;font-size:0.74rem;"
+                                onclick="window.toggleStudioDrumMute('Kick')" title="Mute / Unmute Kick">Kick</button>
+                            <input type="range" id="quickEcho_Kick" class="studio-range" min="0" max="100" value="0"
+                                title="Kick Dub Echo Send" />
+                            <span style="font-size:0.72rem;color:var(--text-secondary);text-align:right;"
+                                class="tabular-nums" title="Kick Echo">E:<strong
+                                    id="quickEchoVal_Kick">0%</strong></span>
+                        </div>
+                        <div style="display:grid;grid-template-columns:68px 1fr 38px;align-items:center;gap:0.45rem;">
+                            <button type="button" id="quickMuteBtn_Clack" class="btn-icon-step drone-preset-btn active"
+                                style="min-height:30px;padding:0 0.35rem;font-size:0.74rem;"
+                                onclick="window.toggleStudioDrumMute('Clack')"
+                                title="Mute / Unmute Clack">Clack</button>
+                            <input type="range" id="quickEcho_Clack" class="studio-range" min="0" max="100" value="0"
+                                title="Clack Dub Echo Send" />
+                            <span style="font-size:0.72rem;color:var(--text-secondary);text-align:right;"
+                                class="tabular-nums" title="Clack Echo">E:<strong
+                                    id="quickEchoVal_Clack">0%</strong></span>
+                        </div>
+                        <div style="display:grid;grid-template-columns:68px 1fr 38px;align-items:center;gap:0.45rem;">
+                            <button type="button" id="quickMuteBtn_Perc" class="btn-icon-step drone-preset-btn active"
+                                style="min-height:30px;padding:0 0.35rem;font-size:0.74rem;"
+                                onclick="window.toggleStudioDrumMute('Perc')" title="Mute / Unmute Perc">Perc</button>
+                            <input type="range" id="quickEcho_Perc" class="studio-range" min="0" max="100" value="29"
+                                title="Perc Dub Echo Send" />
+                            <span style="font-size:0.72rem;color:var(--text-secondary);text-align:right;"
+                                class="tabular-nums" title="Perc Echo">E:<strong
+                                    id="quickEchoVal_Perc">29%</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sound-card">
+                    <label for="quickBreathSlider" class="control-label">Breath: <strong id="quickBreathVal"
+                            class="tabular-nums">55%</strong></label>
+                    <input type="range" id="quickBreathSlider" class="studio-range" min="0" max="100" value="55" />
+                    <label for="quickBinauralSlider" class="control-label">Binaural: <strong id="quickBinauralVal"
+                            class="tabular-nums">50%</strong></label>
+                    <input type="range" id="quickBinauralSlider" class="studio-range" min="0" max="100" value="50" />
+                    <label for="quickNatureSlider" class="control-label">Nature &amp; Atmosphere: <strong
+                            id="quickNatureVal" class="tabular-nums">45%</strong></label>
+                    <input type="range" id="quickNatureSlider" class="studio-range" min="0" max="100" value="45" />
+                </div>
+
+                <div class="sound-card">
+                    <label for="quickDroneWaveSelect" class="control-label">Drone Sound (1s Morph)</label>
+                    <select id="quickDroneWaveSelect" class="studio-select">
+                        <option value="harmonium">Warm Harmonium (Wood Reed)</option>
+                        <option value="velvet_organ">Velvet Drawbar Organ (Deep &amp; Smooth)</option>
+                        <option value="bamboo_hollow">Hollow Bamboo Tube (Odd Harmonics)</option>
+                        <option value="tampura_bloom">Tampura Overtone Shimmer</option>
+                        <option value="analog_tape">Dirty Tape Synth (Saturated)</option>
+                        <option value="moog_model_d">Minimoog '70 (Fat Analog Ladder)</option>
+                        <option value="rhodes_71">Rhodes '71 (Warm Tine &amp; Bell)</option>
+                        <option value="cs80_vangelis">Yamaha CS-80 (Floating Silk Pad)</option>
+                        <option value="mellotron_tape">Mellotron '63 (Tape Flute &amp; Cello)</option>
+                    </select>
+
+                    <label for="quickDroneSlider" class="control-label">Drone Volume: <strong id="quickDroneVal"
+                            class="tabular-nums">25%</strong></label>
+                    <input type="range" id="quickDroneSlider" class="studio-range" min="0" max="100" value="25" />
+
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.35rem;margin-top:0.2rem;">
+                        <button type="button" class="btn-icon-step drone-preset-btn"
+                            style="min-height:34px;padding:0 0.35rem;font-size:0.74rem;" data-preset="Pure Sine"
+                            onclick="window.applyDronePreset('Pure Sine')">Pure Sine</button>
+                        <button type="button" class="btn-icon-step drone-preset-btn active"
+                            style="min-height:34px;padding:0 0.35rem;font-size:0.74rem;" data-preset="Deep Sub"
+                            onclick="window.applyDronePreset('Deep Sub')">Deep Sub</button>
+                        <button type="button" class="btn-icon-step drone-preset-btn"
+                            style="min-height:34px;padding:0 0.35rem;font-size:0.74rem;" data-preset="Warm Pad"
+                            onclick="window.applyDronePreset('Warm Pad')">Warm Pad</button>
+                        <button type="button" class="btn-icon-step drone-preset-btn"
+                            style="min-height:34px;padding:0 0.35rem;font-size:0.74rem;" data-preset="Full Shimmer"
+                            onclick="window.applyDronePreset('Full Shimmer')">Full Shimmer</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8-Stage Flow Chain (A -> H) Editor & JS Code Exporter -->
+            <details style="border-top:1px solid var(--border-hairline);padding-top:0.75rem;">
+                <summary style="cursor:pointer;font-weight:600;color:var(--accent-amber);padding:0.35rem 0;">
+                    Edit Harmonic &amp; Groove Flow Chain (Stages A → H)
+                </summary>
+                <div
+                    style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin:0.65rem 0;">
+                    <div style="display:flex;align-items:center;gap:1rem;font-size:0.84rem;">
+                        <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                            <input type="checkbox" id="flowChainEnabledToggle" checked />
+                            <span>Auto-Advance Chain</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                            <input type="checkbox" id="flowChainSyncDrumsToggle" checked />
+                            <span>Link Drum Feel</span>
+                        </label>
+                    </div>
+                    <button type="button" id="copyFlowChainBtn" class="btn-icon-step" style="min-height:36px;"
+                        onclick="window.copyFlowChainCodeToClipboard()">
+                        Copy Chain JS Code
+                    </button>
+                </div>
+                <div class="config-table-wrap" style="margin-top:0.35rem;">
+                    <table class="config-table">
+                        <thead>
+                            <tr>
+                                <th>Cue Stage</th>
+                                <th>Root Carrier (L)</th>
+                                <th>Groove Feel</th>
+                                <th>Stage Length</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studioFlowChainTableBody"></tbody>
+                    </table>
+                </div>
+            </details>
+
+            <!-- Native Looper v4.5.7 DOM Mount Containers (Null-Safe Headless & Interactive Mount) -->
+            <details class="tech-only-control" style="display:none;">
+                <summary style="cursor:pointer;font-weight:600;color:var(--accent-amber);padding:0.5rem 0;">
+                    Open Full Looper v4.5.7 Sequencer &amp; Stem Mixer
+                </summary>
+                <div id="loader" style="font-size:0.8rem;color:var(--text-secondary);margin:0.5rem 0;"></div>
+                <div style="display:none;">
+                    <button id="playStopButton" type="button">Play</button>
+                    <select id="masterGrooveSelect"></select>
+                    <span id="bpmValueDisplay">66</span>
+                    <input id="bpmSlider" type="range" min="60" max="72" value="66" />
+                </div>
+                <div class="native-looper-mount">
+                    <div>
+                        <div id="sequencerContainer"></div>
+                        <div id="breathTrackContainer"></div>
+                    </div>
+                    <div>
+                        <div id="ambientTrackContainer"></div>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </aside>
+
+    <!-- iOS Safari Install Guide Modal -->
+    <div id="iosInstallModal" class="pwa-ios-modal" style="display:none;" role="dialog" aria-modal="true"
+        aria-labelledby="iosInstallModalTitle" onclick="if(event.target===this) window.closeIOSInstallGuide()">
+        <div class="pwa-ios-card">
+            <div class="pwa-ios-head">
+                <img src="images/studio-icon-192.png" alt="Fullvinyasa Studio icon" class="pwa-ios-app-icon" />
+                <div>
+                    <h3 id="iosInstallModalTitle">Install Fullvinyasa Studio</h3>
+                    <p>Add FV Studio to your Home Screen</p>
+                </div>
+            </div>
+            <ol class="pwa-ios-steps">
+                <li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
+                <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+                <li>Tap <strong>Add</strong> in the top-right corner.</li>
+            </ol>
+            <button type="button" class="btn-icon-step pwa-ios-close"
+                onclick="window.closeIOSInstallGuide()">Done</button>
+        </div>
+    </div>
+
+    <!-- Non-Intrusive Offline Status Indicator -->
+    <div id="studioOfflineBanner" class="studio-offline-banner" style="display:none;" role="status" aria-live="polite">
+        <span class="studio-offline-dot" aria-hidden="true"></span>
+        <span>Offline Mode — using cached Studio files</span>
+    </div>
+
+    <!-- Mid-Class Navigation Safety Confirmation Modal -->
+    <div id="lilaNavConfirmModal" class="pwa-ios-modal" style="display:none;" role="dialog" aria-modal="true"
+        aria-labelledby="lilaNavConfirmTitle"
+        onclick="if(event.target===this) window.cancelLilaNavigation && window.cancelLilaNavigation()">
+        <div class="pwa-ios-card">
+            <h3 id="lilaNavConfirmTitle" class="lila-nav-confirm-title">Leave Fullvinyasa Studio?</h3>
+            <p class="lila-nav-confirm-text">Live practice or looper audio is currently playing. Navigating away will
+                stop sound and end the current session.</p>
+            <div class="lila-nav-confirm-actions">
+                <button type="button" class="btn-icon-step lila-nav-confirm-stay"
+                    onclick="window.cancelLilaNavigation && window.cancelLilaNavigation()">Stay in Studio</button>
+                <button type="button" class="btn-icon-step lila-nav-confirm-leave"
+                    onclick="window.confirmLilaNavigation && window.confirmLilaNavigation()">Stop Audio &amp;
+                    Leave</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS: 1. Core Looper v4.5.7 (public/looper/) -> 2. LooperBridge -> 3. FV Studio -> 4. Shala Auth & Quota -->
+    <script src="../looper/looper.4.5.7.js"></script>
+    <script src="looper-bridge.js?v=20261209_01"></script>
+    <script src="studio.js?v=20261209_01"></script>
+    <script src="studio-auth.js?v=20261128_03"></script>
+</body>
+
+</html>

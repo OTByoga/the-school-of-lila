@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>School of Lila / The Shala</title>
+    <meta
+      name="description"
+      content="The Shala — Live gathering room, synced time-zone practice waves, and community wall for The School of Lila."
+    />
+    <meta property="og:title" content="School of Lila / The Shala" />
+    <meta
+      property="og:description"
+      content="The Shala — Live gathering room, synced time-zone practice waves, and community wall for The School of Lila."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#111312" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/favicon_f9866031.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/apple-touch-icon_28e2735b.png" />
+
+    <!-- Typography: Plus Jakarta Sans (Display), DM Sans (Body), JetBrains Mono (Time/BPM) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- WakeLock / NoSleep Shim required by ../looper/looper.4.5.7.js -->
+    <script>
+      window.NoSleep = window.NoSleep || function () {
+        this._wakeLock = null;
+        this.enable = async function () {
+          try {
+            var policy = document.permissionsPolicy || document.featurePolicy;
+            if (policy && typeof policy.allowsFeature === 'function' && !policy.allowsFeature('screen-wake-lock')) {
+              return;
+            }
+            if (window.self !== window.top) {
+              return;
+            }
+            if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+              this._wakeLock = await navigator.wakeLock.request('screen');
+            }
+          } catch (e) {}
+        };
+        this.disable = function () {
+          try {
+            if (this._wakeLock) {
+              this._wakeLock.release();
+              this._wakeLock = null;
+            }
+          } catch (e) {}
+        };
+      };
+    </script>
+
+    <!-- Firebase v8 SDK (Required by /looper/looper.4.5.7.js for Samples/ storage) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+    <script>
+      if (typeof window.firebase === 'undefined') {
+        window.firebase = {
+          apps: [],
+          initializeApp: function () { this.apps.push({}); },
+          firestore: function () {
+            return {
+              collection: function () {
+                return {
+                  doc: function () {
+                    return {
+                      get: async function () { return { exists: false }; },
+                      set: async function () {},
+                      onSnapshot: function () { return function () {}; }
+                    };
+                  }
+                };
+              }
+            };
+          },
+          storage: function () {
+            var makeRef = function () {
+              return {
+                child: makeRef,
+                listAll: async function () { return { items: [], prefixes: [] }; },
+                getDownloadURL: async function () { return ''; }
+              };
+            };
+            return { ref: makeRef };
+          },
+          auth: function () {
+            return { onAuthStateChanged: function () {} };
+          }
+        };
+        window.firebase.firestore.FieldValue = { serverTimestamp: function () { return Date.now(); } };
+      }
+    </script>
+  </head>
+  <body class="bg-[#111312] text-[#E8E6DF] antialiased selection:bg-[#C89D54] selection:text-[#111312]">
+    <div id="root"></div>
+
+    <!-- Real Fullvinyasa Looper v4.5.7 Engine + Bridge + Shala Stream Routing Wire -->
+    <script src="/looper/looper.4.5.7.js"></script>
+    <script src="/shala/looper-bridge.js"></script>
+    <script src="/shala/shala-stream-wire.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

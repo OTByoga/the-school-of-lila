@@ -1,0 +1,591 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'jockesalokorpi@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Phase 2 expansion (uncomment when opening Ambassador & High-Tier hosting):
+    // function isOfficialHost() {
+    //   return isAdmin() || (isSignedIn() && (
+    //     userDoc().role in ['teacher', 'ambassador'] ||
+    //     userDoc().isAmbassador == true ||
+    //     userDoc().isPillar == true
+    //   ));
+    // }
+    function isOfficialHost() {
+      return isAdmin();
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isGroupChatHost() {
+      return isAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          userDoc().get('role', '') in ['teacher', 'ambassador'] ||
+          userDoc().get('isAmbassador', false) == true
+        )
+      );
+    }
+
+    function hasMysoreAccess() {
+      return isSignedIn() && (
+        isAdmin() ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+            userDoc().get('mysoreAccess', false) == true ||
+            userDoc().get('role', '') in ['teacher', 'ambassador'] ||
+            userDoc().get('isAmbassador', false) == true ||
+            userDoc().get('monthlyPaceEUR', 0) == '70_local' ||
+            (userDoc().get('monthlyPaceEUR', 0) is number && userDoc().get('monthlyPaceEUR', 0) >= 50)
+          )
+        )
+      );
+    }
+
+    function hasGroupChatAccess(groupId) {
+      return groupId == 'mysore'
+        ? hasMysoreAccess()
+        : isGroupChatHost();
+    }
+
+    function validWeeklyGoal() {
+      return !('weeklyPracticeGoal' in request.resource.data)
+        || (
+          request.resource.data.weeklyPracticeGoal is int
+          && request.resource.data.weeklyPracticeGoal >= 3
+          && request.resource.data.weeklyPracticeGoal <= 7
+        );
+    }
+
+    function changedUserKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function protectsServerUserFieldsOnUpdate() {
+      return !changedUserKeys().hasAny([
+          'legacyJustDidItClaimed',
+          'legacyYoutubeHandle',
+          'legacyJustDidItImportedCount',
+          'stripeCustomerId',
+          'stripeSubscriptionId',
+          'mysoreAccess'
+        ])
+        && (!('equityLedgerEUR' in resource.data) || !changedUserKeys().hasAny(['equityLedgerEUR']))
+        && (!('isPillar' in resource.data) || !changedUserKeys().hasAny(['isPillar']))
+        && (!('isAmbassador' in resource.data) || !changedUserKeys().hasAny(['isAmbassador']))
+        && (!('role' in resource.data) || !changedUserKeys().hasAny(['role']))
+        && (!('subscriptionStatus' in resource.data) || !changedUserKeys().hasAny(['subscriptionStatus']))
+        && (!('tier' in resource.data) || !changedUserKeys().hasAny(['tier']));
+    }
+
+    // Existing School of Lila collections
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && validWeeklyGoal()
+        && !('legacyJustDidItClaimed' in request.resource.data)
+        && !('stripeCustomerId' in request.resource.data)
+        && (!('role' in request.resource.data) || request.resource.data.role == 'member')
+        && (!('isPillar' in request.resource.data) || request.resource.data.isPillar == false)
+        && (!('equityLedgerEUR' in request.resource.data) || request.resource.data.equityLedgerEUR == 0)
+        && (!('mysoreAccess' in request.resource.data) || request.resource.data.mysoreAccess == false);
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == userId
+        && validWeeklyGoal()
+        && protectsServerUserFieldsOnUpdate()
+      );
+      allow delete: if isAdmin();
+
+      // Native Practice Diary (#justdidit) — readable by signed-in members, writes strictly owner-only
+      match /practice_diary/{dateId} {
+        allow read: if isSignedIn();
+        allow create, update: if isSignedIn()
+          && request.auth.uid == userId
+          && dateId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.date == dateId
+          && request.resource.data.sources is list
+          && request.resource.data.sources.size() >= 1
+          && request.resource.data.sources.size() <= 5
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 400))
+          && (!('metrics' in request.resource.data) || request.resource.data.metrics is map);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Looper v4.2+ Saved Scenes & Presets — owner-only
+      match /looperScenes_v4_2/{presetId} {
+        allow read, write: if isSignedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // Legacy YouTube #justdidit archive — strictly server-only via claimLegacyJustDidIt
+    match /legacy_justdidit/{channelId} {
+      allow read, write: if false;
+    }
+
+    // Different Stripe Billing Email link requests from /profile/
+    match /billing_link_requests/{userId} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow create, update: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId;
+      allow delete: if isAdmin();
+    }
+
+    match /shared_sessions/{sessionId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && request.auth.uid == resource.data.uid;
+    }
+
+    match /remote_sessions/{sessionId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // The Shala: Front-Page Live Pulse (status/live) — Admin-only for now
+    match /status/live {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // The Shala: Permanent Mysore Space schedule & host override (Auto / Open Now / Closed Moon Day)
+    match /status/mysore_space {
+      allow read: if isSignedIn();
+      allow write: if isGroupChatHost()
+        && (!('overrideMode' in request.resource.data) || request.resource.data.overrideMode in ['schedule', 'open', 'closed'])
+        && (!('closedReason' in request.resource.data) || (request.resource.data.closedReason is string && request.resource.data.closedReason.size() <= 120));
+    }
+
+    // The Shala: Live & Scheduled Sessions + Restream Waves — Admin-only hosting for now
+    match /shala_sessions/{sessionId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      // Persistent Live Chat (allows authenticated members + valid guest pass chat; Mysore Space restricted to Mysore members)
+      match /messages/{msgId} {
+        allow read: if sessionId != 'mysore_space' || hasGroupChatAccess('mysore');
+        allow create: if (sessionId != 'mysore_space' || hasGroupChatAccess('mysore')) && (
+          isSignedIn() ||
+          (
+            request.resource.data.uid == 'guest' &&
+            request.resource.data.guestToken == get(/databases/$(database)/documents/shala_sessions/$(sessionId)).data.guestToken
+          )
+        ) && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
+        allow delete: if isSignedIn() && (
+          request.auth.uid == resource.data.uid || isOfficialHost()
+        );
+      }
+
+      // "On the mat" Real-Time Presence (Mysore Space restricted to Mysore members)
+      match /presence/{presenceId} {
+        allow read: if sessionId != 'mysore_space' || hasGroupChatAccess('mysore');
+        allow write: if (sessionId != 'mysore_space' || hasGroupChatAccess('mysore')) && (
+          isSignedIn() || (
+            request.resource.data.isGuest == true &&
+            request.resource.data.guestToken == get(/databases/$(database)/documents/shala_sessions/$(sessionId)).data.guestToken
+          )
+        );
+        allow delete: if isSignedIn() || resource.data.isGuest == true;
+      }
+    }
+
+    // The Shala Wall: Community Check-ins & Session Announcements
+    match /shala_wall/{postId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1500;
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn() && (
+        request.auth.uid == resource.data.uid || isOfficialHost()
+      );
+    }
+
+    // The Shala: Private 1:1 Direct Threads & Alignment Notes (strictly participant-only)
+    match /shala_dm_threads/{threadId} {
+      allow read: if isSignedIn() && (
+        resource == null ||
+        request.auth.uid in resource.data.participants
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants;
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants;
+
+      match /messages/{msgId} {
+        allow read: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/shala_dm_threads/$(threadId)).data.participants;
+        allow create: if isSignedIn()
+          && request.auth.uid == request.resource.data.senderUid
+          && request.auth.uid in get(/databases/$(database)/documents/shala_dm_threads/$(threadId)).data.participants
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000;
+        allow delete: if isSignedIn()
+          && request.auth.uid == resource.data.senderUid;
+      }
+    }
+
+    // The Shala: Modular Tier-Gated Group Chats (e.g., group_chats/mysore)
+    match /group_chats/{groupId} {
+      allow read: if hasGroupChatAccess(groupId);
+      allow create: if isGroupChatHost() || (
+        hasGroupChatAccess(groupId) &&
+        request.resource.data.keys().hasOnly([
+          'title', 'lastMessageAt', 'lastMessagePreview', 'lastSenderId', 'lastSenderName'
+        ])
+      );
+      allow update: if isGroupChatHost() || (
+        hasGroupChatAccess(groupId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'lastMessageAt', 'lastMessagePreview', 'lastSenderId', 'lastSenderName'
+        ])
+      );
+      allow delete: if isAdmin();
+
+      match /messages/{msgId} {
+        function onlyToggledOwnUid(beforeList, afterList) {
+          return afterList is list && (
+            afterList == beforeList ||
+            (afterList.hasAll(beforeList) && afterList.size() == beforeList.size() + 1 && request.auth.uid in afterList && !(request.auth.uid in beforeList)) ||
+            (beforeList.hasAll(afterList) && beforeList.size() == afterList.size() + 1 && request.auth.uid in beforeList && !(request.auth.uid in afterList))
+          );
+        }
+
+        function isValidOwnMessageEdit() {
+          return request.auth.uid == resource.data.senderId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'text', 'editedAt', 'mentionedUids', 'mentionedNames'
+            ])
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 1500;
+        }
+
+        function isValidReactionUpdate() {
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            && request.resource.data.reactions is map
+            && request.resource.data.reactions.keys().hasOnly(['🙏', '❤️', '👍', '😂', '🔥', '💪', '🌿', '🎉'])
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('🙏', []),
+              request.resource.data.reactions.get('🙏', [])
+            )
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('❤️', []),
+              request.resource.data.reactions.get('❤️', [])
+            )
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('👍', []),
+              request.resource.data.reactions.get('👍', [])
+            )
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('😂', []),
+              request.resource.data.reactions.get('😂', [])
+            )
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('🔥', []),
+              request.resource.data.reactions.get('🔥', [])
+            )
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('💪', []),
+              request.resource.data.reactions.get('💪', [])
+            )
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('🌿', []),
+              request.resource.data.reactions.get('🌿', [])
+            )
+            && onlyToggledOwnUid(
+              resource.data.get('reactions', {}).get('🎉', []),
+              request.resource.data.reactions.get('🎉', [])
+            );
+        }
+
+        allow read: if hasGroupChatAccess(groupId);
+        allow create: if hasGroupChatAccess(groupId)
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() > 0
+          && request.resource.data.senderName.size() <= 120
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1500
+          && (request.resource.data.isHost == false || isGroupChatHost())
+          && (request.resource.data.isPinned == false || isGroupChatHost());
+        allow update: if isGroupChatHost() || (
+          hasGroupChatAccess(groupId) && (
+            isValidOwnMessageEdit() ||
+            isValidReactionUpdate()
+          )
+        );
+        allow delete: if hasGroupChatAccess(groupId) && (
+          request.auth.uid == resource.data.senderId || isGroupChatHost()
+        );
+      }
+
+      match /readStatus/{uid} {
+        allow read, write: if hasGroupChatAccess(groupId) && request.auth.uid == uid;
+      }
+    }
+
+    // =========================================================================
+    // YOGAFUNC Module (/yogafunc/) — Isolated Collections & Manual Role Grants
+    // =========================================================================
+
+    function yfIsValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function yfIsCreator() {
+      return isAdmin() || (
+        isSignedIn() && request.auth.token.email_verified == true && (
+          (
+            exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+            userDoc().get('role', '') in ['admin', 'teacher']
+          ) ||
+          (
+            exists(/databases/$(database)/documents/yogafunc_roles/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/yogafunc_roles/$(request.auth.uid)).data.get('active', false) == true &&
+            get(/databases/$(database)/documents/yogafunc_roles/$(request.auth.uid)).data.get('role', '') == 'creator'
+          )
+        )
+      );
+    }
+
+    function yfIsInstructor() {
+      return yfIsCreator() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/yogafunc_roles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/yogafunc_roles/$(request.auth.uid)).data.get('active', false) == true &&
+        get(/databases/$(database)/documents/yogafunc_roles/$(request.auth.uid)).data.get('role', '') == 'instructor'
+      );
+    }
+
+    function yfIsValidRelease(data) {
+      return data.keys().hasAll(['releaseNumber', 'title', 'status', 'tracks']) &&
+        data.keys().hasOnly([
+          'releaseNumber', 'title', 'status', 'spotifyPlaylistId',
+          'coverUrl', 'launchedAt', 'totalDurationSec', 'tracks', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.releaseNumber is number && data.releaseNumber >= 0 && data.releaseNumber <= 999 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.status in ['published', 'draft', 'instructorOnly'] &&
+        data.tracks is list && data.tracks.size() <= 20;
+    }
+
+    function yfIsValidScript(data) {
+      return data.keys().hasAll(['trackKey', 'bpm', 'sections']) &&
+        data.keys().hasOnly([
+          'trackKey', 'bpm', 'timeSignature', 'introOffsetSec', 'instructorOnly',
+          'videoStoragePath', 'voiceoverStoragePath',
+          'scriptImageStoragePath', 'scriptImageDataUrl',
+          'sections', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.trackKey is string && data.trackKey.size() >= 1 && data.trackKey.size() <= 128 &&
+        data.bpm is number && data.bpm >= 20 && data.bpm <= 240 &&
+        data.sections is list && data.sections.size() <= 200;
+    }
+
+    function yfIsValidClass(data) {
+      return data.keys().hasAll(['ownerUid', 'title', 'format', 'tracks', 'totalDurationSec']) &&
+        data.keys().hasOnly([
+          'ownerUid', 'ownerName', 'title', 'isFeatured', 'format',
+          'liteKeptSlots', 'tracks', 'totalDurationSec',
+          'exportedSpotifyPlaylistId', 'exportedSpotifyUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.format in ['full', 'lite', 'stretch', 'xpress_odds', 'xpress_evens'] &&
+        data.tracks is list && data.tracks.size() >= 1 && data.tracks.size() <= 12 &&
+        data.totalDurationSec is number && data.totalDurationSec >= 0 && data.totalDurationSec <= 10800;
+    }
+
+    function yfIsValidRoleDoc(data, targetUid) {
+      return data.keys().hasAll(['uid', 'role', 'active']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'grantedBy', 'grantedAt']) &&
+        data.uid == targetUid &&
+        data.role in ['instructor', 'creator'] &&
+        data.active is bool;
+    }
+
+    function yfIsValidLabRelease(data) {
+      return data.keys().hasAll(['releaseNumber', 'title', 'status', 'showdownSlots', 'createdByUid']) &&
+        data.keys().hasOnly([
+          'releaseNumber', 'title', 'status', 'showdownSlots', 'showdownLabel',
+          'liteDroppedSlots', 'spotifyDraftPlaylistId', 'spotifyDraftPlaylistUrl',
+          'publishedReleaseId', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.releaseNumber is number && data.releaseNumber >= 1 && data.releaseNumber <= 999 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.status in ['in_progress', 'published', 'archived'] &&
+        data.showdownSlots is list && data.showdownSlots.size() <= 2 &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128;
+    }
+
+    function yfIsValidLabCandidate(data) {
+      return data.keys().hasAll([
+          'slot', 'spotifyId', 'spotifyUri', 'trackName', 'artistName',
+          'durationMs', 'status', 'suggestedByUid', 'suggestedByName', 'votes', 'clips'
+        ]) &&
+        data.keys().hasOnly([
+          'slot', 'spotifyId', 'spotifyUri', 'trackName', 'artistName', 'albumName',
+          'coverUrl', 'durationMs', 'tappedBpm', 'status',
+          'suggestedByUid', 'suggestedByName', 'suggestedSource',
+          'votes', 'clips', 'choreoScriptDraft', 'createdAt', 'updatedAt'
+        ]) &&
+        data.slot is number && data.slot >= 1 && data.slot <= 12 &&
+        data.spotifyId is string && data.spotifyId.size() >= 1 && data.spotifyId.size() <= 64 &&
+        data.spotifyUri is string && data.spotifyUri.matches('^spotify:track:[a-zA-Z0-9]+$') &&
+        data.trackName is string && data.trackName.size() >= 1 && data.trackName.size() <= 200 &&
+        data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 200 &&
+        data.durationMs is number && data.durationMs >= 0 && data.durationMs <= 3600000 &&
+        data.status in ['suggested', 'shortlist', 'locked'] &&
+        data.suggestedByUid is string && data.suggestedByUid.size() >= 1 && data.suggestedByUid.size() <= 128 &&
+        data.suggestedByName is string && data.suggestedByName.size() >= 1 && data.suggestedByName.size() <= 80 &&
+        data.votes is map &&
+        data.clips is list && data.clips.size() <= 15 &&
+        (!('tappedBpm' in data) || data.tappedBpm == null || (data.tappedBpm is number && data.tappedBpm >= 20 && data.tappedBpm <= 240));
+    }
+
+    function yfIsSelfVoteUpdate() {
+      let changedTop = request.resource.data.diff(resource.data).affectedKeys();
+      let changedVoteKeys = request.resource.data.votes.diff(resource.data.votes).affectedKeys();
+      let myUid = request.auth.uid;
+      return isSignedIn() &&
+        changedTop.hasOnly(['votes', 'updatedAt']) &&
+        changedVoteKeys.hasOnly([myUid]) &&
+        (
+          !(myUid in request.resource.data.votes) ||
+          request.resource.data.votes[myUid] in [1, -1]
+        );
+    }
+
+    function yfIsOwnBpmUpdate() {
+      let changedTop = request.resource.data.diff(resource.data).affectedKeys();
+      return isSignedIn() &&
+        (resource.data.suggestedByUid == request.auth.uid || resource.data.get('tappedBpm', null) == null) &&
+        changedTop.hasOnly(['tappedBpm', 'updatedAt']) &&
+        (request.resource.data.tappedBpm == null || (request.resource.data.tappedBpm is number && request.resource.data.tappedBpm >= 20 && request.resource.data.tappedBpm <= 240));
+    }
+
+    function yfIsValidLabComment(data) {
+      return data.keys().hasAll(['slot', 'authorUid', 'authorName', 'body']) &&
+        data.keys().hasOnly(['slot', 'candidateId', 'authorUid', 'authorName', 'body', 'createdAt']) &&
+        data.slot is number && data.slot >= 1 && data.slot <= 12 &&
+        data.authorUid is string && data.authorUid == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 500;
+    }
+
+    match /yogafunc_releases/{releaseId} {
+      allow get: if yfIsValidId(releaseId) && (
+        resource == null ||
+        resource.data.status == 'published' ||
+        (resource.data.status == 'instructorOnly' && yfIsInstructor()) ||
+        yfIsCreator()
+      );
+      allow list: if resource.data.status == 'published' ||
+        (resource.data.status == 'instructorOnly' && yfIsInstructor()) ||
+        yfIsCreator();
+      allow create, update: if yfIsValidId(releaseId) && yfIsCreator() && yfIsValidRelease(request.resource.data);
+      allow delete: if yfIsValidId(releaseId) && yfIsCreator();
+    }
+
+    match /yogafunc_scripts/{trackKey} {
+      allow get: if yfIsValidId(trackKey) && (
+        resource == null ||
+        resource.data.get('instructorOnly', false) != true ||
+        yfIsInstructor()
+      );
+      allow list: if resource.data.get('instructorOnly', false) != true || yfIsInstructor();
+      allow create, update: if yfIsValidId(trackKey) && yfIsCreator() && yfIsValidScript(request.resource.data);
+      allow delete: if yfIsValidId(trackKey) && yfIsCreator();
+    }
+
+    match /yogafunc_classes/{classId} {
+      allow get: if yfIsValidId(classId) && (
+        resource == null ||
+        resource.data.get('isFeatured', false) == true ||
+        (isSignedIn() && resource.data.ownerUid == request.auth.uid) ||
+        yfIsCreator()
+      );
+      allow list: if resource.data.isFeatured == true ||
+        (isSignedIn() && resource.data.ownerUid == request.auth.uid) ||
+        yfIsCreator();
+      allow create: if yfIsValidId(classId) && isSignedIn() && yfIsValidClass(request.resource.data) &&
+        (request.resource.data.get('isFeatured', false) != true || yfIsCreator());
+      allow update: if yfIsValidId(classId) && isSignedIn() && yfIsValidClass(request.resource.data) &&
+        resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        (request.resource.data.get('isFeatured', false) != true || yfIsCreator());
+      allow delete: if yfIsValidId(classId) && isSignedIn() && (
+        resource.data.ownerUid == request.auth.uid || yfIsCreator()
+      );
+    }
+
+    match /yogafunc_roles/{uid} {
+      allow get: if yfIsValidId(uid) && isSignedIn() && (request.auth.uid == uid || yfIsCreator());
+      allow list: if yfIsCreator();
+      allow create, update: if yfIsValidId(uid) && yfIsCreator() && yfIsValidRoleDoc(request.resource.data, uid);
+      allow delete: if yfIsValidId(uid) && yfIsCreator();
+    }
+
+    match /yogafunc_lab/{releaseId} {
+      allow get: if yfIsValidId(releaseId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if yfIsValidId(releaseId) && yfIsCreator() && yfIsValidLabRelease(request.resource.data);
+      allow delete: if yfIsValidId(releaseId) && yfIsCreator();
+
+      match /candidates/{candidateId} {
+        allow get: if yfIsValidId(releaseId) && yfIsValidId(candidateId) && isSignedIn();
+        allow list: if isSignedIn();
+        allow create: if yfIsValidId(releaseId) && yfIsValidId(candidateId) && isSignedIn() &&
+          yfIsValidLabCandidate(request.resource.data) &&
+          request.resource.data.suggestedByUid == request.auth.uid &&
+          (
+            yfIsCreator() || (
+              request.resource.data.status == 'suggested' &&
+              request.resource.data.clips.size() == 0 &&
+              request.resource.data.votes.keys().hasOnly([request.auth.uid]) &&
+              (!(request.auth.uid in request.resource.data.votes) || request.resource.data.votes[request.auth.uid] == 1)
+            )
+          );
+        allow update: if yfIsValidId(releaseId) && yfIsValidId(candidateId) && isSignedIn() &&
+          yfIsValidLabCandidate(request.resource.data) &&
+          (yfIsCreator() || yfIsSelfVoteUpdate() || yfIsOwnBpmUpdate());
+        allow delete: if yfIsValidId(releaseId) && yfIsValidId(candidateId) && isSignedIn() &&
+          (yfIsCreator() || (resource.data.suggestedByUid == request.auth.uid && resource.data.status == 'suggested'));
+      }
+
+      match /comments/{commentId} {
+        allow get: if yfIsValidId(releaseId) && yfIsValidId(commentId) && isSignedIn();
+        allow list: if isSignedIn();
+        allow create: if yfIsValidId(releaseId) && yfIsValidId(commentId) && isSignedIn() &&
+          yfIsValidLabComment(request.resource.data);
+        allow delete: if yfIsValidId(releaseId) && yfIsValidId(commentId) && isSignedIn() &&
+          (resource.data.authorUid == request.auth.uid || yfIsCreator());
+      }
+    }
+
+    // Collection-group read access for Active This Week leaderboard (writes remain strictly owner-only under /users/{userId}/practice_diary)
+    match /{path=**}/practice_diary/{dateId} {
+      allow read: if isSignedIn();
+    }
+
+  }
+}

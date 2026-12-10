@@ -1,0 +1,3521 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#556B2F">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Fullvinyasa">
+    <title>Fullvinyasa Looper v4.5.7 - Flow & Pranayama Engine</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+    <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="../images/favicon.png" type="image/png">
+
+    <!-- Firebase SDK (v13.4.0 compat) -->
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-storage-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+
+    <!-- Shared School of Lila Top Navigation Header -->
+    <script src="/core/lila-nav.js" defer></script>
+
+    <!-- PeerJS (WebRTC P2P) + MQTT-over-WSS (Hotel Wi-Fi / Firewall Fallback) + QRCode Generator -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body,
+        h1,
+        h2,
+        h3,
+        p {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: #222;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        /* Main Shell Layout */
+        .mainContainer {
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        .imageContainer {
+            margin: 20px auto 10px auto;
+        }
+
+        .imageContainer img {
+            width: 65%;
+            max-width: 260px;
+            display: block;
+            margin: 0 auto;
+            transition: filter 0.25s ease;
+        }
+
+        /* Buttons & Project Selector */
+        button {
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid #ddd;
+            background-color: #ffffff;
+            color: #333;
+            padding: 8px 14px;
+            border-radius: 8px;
+            transition: all 0.15s ease;
+        }
+
+        button:active {
+            background-color: #e0e0e0;
+            transform: scale(0.98);
+        }
+
+        button.active {
+            background-color: #556B2F;
+            color: #ffffff;
+            border-color: #556B2F;
+        }
+
+        .fxToggleButton.has-fx {
+            background-color: #556B2F;
+            color: #ffffff;
+            border-color: #556B2F;
+        }
+
+        .projectGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 15px 0 10px 0;
+        }
+
+        .projectButton {
+            width: 100%;
+            padding: 12px 6px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        #playStopButton {
+            width: 100%;
+            padding: 16px 14px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin: 15px 0 8px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        #playStopButton.playing {
+            background-color: #333333;
+            color: #ffffff;
+            border-color: #333333;
+        }
+
+        .sessionTimerPill {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            font-variant-numeric: tabular-nums;
+            text-transform: none;
+        }
+
+        #playStopButton:disabled {
+            background-color: #e5e5e5;
+            color: #999999;
+            border-color: #dcdcdc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Tempo (BPM) Bar */
+        .bpmBarPanel {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 9px 12px;
+            margin: 6px 0 12px 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .bpmLabel {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #435524;
+            width: 92px;
+            text-align: left;
+            flex-shrink: 0;
+        }
+
+        .bpmNudgeBtn {
+            padding: 4px 10px;
+            font-size: 14px;
+            font-weight: 700;
+            border-radius: 6px;
+            background: #f7f8f5;
+        }
+
+        .bpmResetBtn {
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #666;
+            background: #f9f9f9;
+            border-radius: 6px;
+        }
+
+        /* Macro Scene Performance Bar (FV / NV / BOX / RELAX) */
+        .scenePanel {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px 0 16px 0;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .sceneGrid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .sceneButton {
+            position: relative;
+            padding: 12px 4px;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            border-radius: 9px;
+            border: 2px solid #e0e0e0;
+            background: #fafafa;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .sceneButton .sceneSub {
+            font-size: 8.5px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            opacity: 0.78;
+        }
+
+        .sceneButton.active {
+            background-color: #556B2F;
+            color: #ffffff;
+            border-color: #556B2F;
+            box-shadow: 0 2px 8px rgba(85, 107, 47, 0.28);
+        }
+
+        .sceneButton.queued {
+            border-color: #DAA520;
+            background-color: #fffdf5;
+            color: #222;
+            animation: pulseQueued 1s infinite ease-in-out;
+        }
+
+        @keyframes pulseQueued {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(218, 165, 32, 0.45);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(218, 165, 32, 0);
+            }
+        }
+
+        .sceneActionRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .saveSceneBtn {
+            flex-grow: 1;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 10px;
+            background: #f4f6f0;
+            color: #435524;
+            border: 1px solid #cdd8be;
+            border-radius: 6px;
+        }
+
+        .saveSceneBtn.dirty {
+            background: #fff8e6;
+            color: #8a6300;
+            border-color: #e6c567;
+        }
+
+        .resetSceneBtn {
+            font-size: 11px;
+            color: #777;
+            background: #f9f9f9;
+            border: 1px solid #e5e5e5;
+            padding: 7px 10px;
+            border-radius: 6px;
+        }
+
+        #sceneStatusText {
+            font-size: 11px;
+            color: #666;
+            margin-top: 6px;
+            min-height: 15px;
+        }
+
+        /* Dim & Freeze Mixers While Ingesting Audio */
+        .mixer-loading {
+            opacity: 0.35;
+            pointer-events: none;
+            filter: grayscale(80%);
+            transition: opacity 0.3s ease, filter 0.3s ease;
+        }
+
+        /* High-Visibility Loading Badge */
+        #loader {
+            display: none;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #556B2F;
+            background: #eef2e6;
+            border: 1px solid #c8d6b9;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin: 12px 0;
+        }
+
+        #currentTracklistDisplay {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        /* Section Panels */
+        .sectionPanel {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            text-align: left;
+        }
+
+        .sectionPanel h3 {
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #444;
+        }
+
+        /* Master Groove Banner inside Rhythm Section */
+        .masterGrooveBar {
+            background: #f3f6ee;
+            border: 1.5px solid #c5d4b2;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .masterGrooveHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .masterGrooveHeader label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #3f5122;
+        }
+
+        .masterGrooveSub {
+            font-size: 10px;
+            color: #637349;
+            font-weight: 500;
+        }
+
+        .masterGrooveBar select {
+            width: 100%;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 10px;
+            border-radius: 7px;
+            border: 1px solid #b5c79e;
+            background: #ffffff;
+            color: #222;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .sectionHeaderRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+
+        .sectionHeaderRow h3 {
+            margin-bottom: 0;
+            text-align: left;
+        }
+
+        .harmonySyncBadge {
+            display: none;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: #eef2e6;
+            color: #435524;
+            border: 1px solid #c8d6b9;
+            white-space: nowrap;
+        }
+
+        .harmonySyncBadge.custom {
+            background: #f5f6fa;
+            color: #4a5378;
+            border-color: #cfd5ea;
+        }
+
+        /* Dynamic Channel Strips — Color-Coded by Functional Role for Instant Visual Separation */
+        .trackControl {
+            background: #f6f7f5;
+            border: 1px solid #dcdfd8;
+            border-left: 4px solid #556B2F;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            transition: opacity 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+        }
+
+        /* 1. Drum Sequencer Strips (Kick, Clack, Perc) — Warm Sage / Olive */
+        .trackControl.track-drum {
+            background: #f4f7f0;
+            border-color: #d3dec6;
+            border-left: 4px solid #556B2F;
+        }
+
+        /* 2. Breath Cue Strip — Soft Sky / Air Blue */
+        .trackControl.track-breath {
+            background: #eef6fa;
+            border-color: #c5dceb;
+            border-left: 4px solid #3a7ca5;
+            margin-top: 6px;
+        }
+
+        /* 3. Binaural & Drone Synth — Soft Lavender / Amethyst */
+        .trackControl.track-binaural {
+            background: #f4f0fb;
+            border-color: #d6c8ef;
+            border-left: 4px solid #6b4c9a;
+        }
+
+        /* 4. Nature / Atmosphere Stems (Fire, Rain, Wind, Ice) — Warm Earth / Sand */
+        .trackControl.track-ambient {
+            background: #f9f5ed;
+            border-color: #e4d8c3;
+            border-left: 4px solid #9c7a4c;
+        }
+
+        /* Muted State — Neutralizes color & dims inactive tracks so active tracks stand out clearly */
+        .trackControl.is-muted {
+            background: #e6e7e5 !important;
+            border-color: #c8ccc6 !important;
+            border-left-color: #8c918a !important;
+            opacity: 0.56;
+            box-shadow: none;
+        }
+
+        .trackControl.is-muted .trackTitle,
+        .trackControl.is-muted .roleSubtitle,
+        .trackControl.is-muted .sliderRow label,
+        .trackControl.is-muted .seqSelectorGroup label {
+            color: #6e736d !important;
+        }
+
+        .trackControl.is-muted .relSliderFill {
+            background: #969b94 !important;
+        }
+
+        .trackControl.is-muted .stepLedDot.on {
+            background: #8f948d !important;
+            box-shadow: none !important;
+        }
+
+        /* Sub-Section Divider Label between major groups inside a white Section Panel */
+        .subSectionDivider {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 18px 0 10px 0;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #666;
+        }
+
+        .subSectionDivider::before,
+        .subSectionDivider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e2e2e2;
+        }
+
+        .trackControl.resting-cycle {
+            border-color: #e6d8a8;
+            background: #fcfbf7;
+        }
+
+        .trackTopRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .trackTitleWrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .trackTitle {
+            font-size: 14px;
+            font-weight: 700;
+            color: #222;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .roleSubtitle {
+            font-size: 10px;
+            font-weight: 500;
+            color: #777;
+            text-transform: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .restBadge,
+        .phaseBadge {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #f3ead2;
+            color: #8a6300;
+            flex-shrink: 0;
+            white-space: nowrap;
+            line-height: 1.1;
+        }
+
+        .phaseBadge.inhale {
+            display: inline-flex;
+            background: #fdf3d7;
+            color: #8a6300;
+            border: 1px solid #e6cf8b;
+        }
+
+        .phaseBadge.exhale {
+            display: inline-flex;
+            background: #e1f0f7;
+            color: #235872;
+            border: 1px solid #b3d7e8;
+        }
+
+        .phaseBadge.hold {
+            display: inline-flex;
+            background: #e8ece9;
+            color: #3f5243;
+            border: 1px solid #c2cfc5;
+        }
+
+        .restBadge.visible {
+            display: inline-flex;
+        }
+
+        .trackActionGroup {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .auditionBtn {
+            padding: 5px 7px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 6px;
+            background: #f7f8f5;
+            border: 1px solid #dcded8;
+            color: #444;
+        }
+
+        .muteButtonClass {
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+
+        .fxToggleButton {
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+            background: #f0f0f0;
+        }
+
+        /* Sequencer Sound & Feel Selector Bar */
+        .seqControlBar {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 8px;
+            background: #f8f9f7;
+            border: 1px solid #e8eae6;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .seqSelectorGroup {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .seqSelectorGroup label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .seqSelectorGroup select {
+            width: 100%;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 6px;
+            border-radius: 6px;
+            border: 1px solid #d4d8cf;
+            background: #ffffff;
+            color: #222;
+            outline: none;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        /* Interactive 64-Step (4 Bars x 16 Steps) Sequencer Grid */
+        .stepLedPreview {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 3px;
+            margin: 6px 0 10px 0;
+            padding: 7px;
+            background: #f4f5f2;
+            border-radius: 8px;
+            border: 1px solid #e6e8e3;
+            user-select: none;
+        }
+
+        .stepLedDot {
+            height: 14px;
+            border-radius: 3px;
+            background: #e2e4df;
+            cursor: pointer;
+            transition: background-color 0.06s ease, transform 0.06s ease;
+        }
+
+        .stepLedDot:hover {
+            filter: brightness(0.93);
+        }
+
+        /* Quarter-note Beat Markers (Steps 1, 5, 9, 13 of each bar) */
+        .stepLedDot.downbeat {
+            background: #c8ccc2;
+        }
+
+        /* Subtle visual gap after every 4th 16th-note so Beats 1-2-3-4 stand out */
+        .stepLedDot.beat-end {
+            margin-right: 2px;
+        }
+
+        /* Full Velocity Hit (v >= 0.75) */
+        .stepLedDot.on {
+            background: #556B2F;
+        }
+
+        /* Ghost / Soft Velocity Hit (v < 0.75) */
+        .stepLedDot.ghost {
+            background: #8fa365;
+        }
+
+        /* Step with Active Parameter Locks (stays purple with a ring when editor is closed!) */
+        .stepLedDot.has-plock {
+            background: #6b46c1 !important;
+            outline: 1.5px solid #9f7aea;
+            outline-offset: 0px;
+            z-index: 1;
+        }
+
+        /* Currently Open Step in Step Lock Inspector */
+        .stepLedDot.selected-plock {
+            outline: 2px solid #f59e0b !important;
+            outline-offset: 1px;
+            z-index: 2;
+        }
+
+        /* Active 64-Step Playhead */
+        .stepLedDot.playing-now {
+            background: #DAA520 !important;
+            transform: scaleY(1.22);
+        }
+
+        .copyGrooveBtn {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 5px;
+            background: #ffffff;
+            color: #3f5122;
+            border: 1px solid #b5c79e;
+        }
+
+        .gridHintRow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 9.5px;
+            color: #777;
+            margin: -4px 2px 8px 2px;
+        }
+
+        .gridFutureNotice {
+            font-size: 10px;
+            color: #777;
+            text-align: center;
+            background: #fafafa;
+            border: 1px dashed #ddd;
+            border-radius: 6px;
+            padding: 5px 8px;
+            margin-top: 6px;
+        }
+
+        /* Slider Rows & Spacing */
+        .sliderRow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+            margin-bottom: 6px;
+        }
+
+        .sliderRow label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #555;
+            width: 55px;
+            text-align: left;
+            flex-shrink: 0;
+        }
+
+        .spaceRow {
+            margin-top: 12px;
+            padding-top: 8px;
+            border-top: 1px dotted #eeeeee;
+        }
+
+        .spaceRow label {
+            color: #5c6488;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            flex-grow: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            accent-color: #556B2F;
+        }
+
+        /* Pro Audio Relative Drag Slider Styles (pan-y allows safe vertical page scrolling!) */
+        .relSlider {
+            position: relative;
+            flex-grow: 1;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            touch-action: pan-y;
+            user-select: none;
+            cursor: ew-resize;
+        }
+
+        .relSliderTrack {
+            position: relative;
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: visible;
+        }
+
+        .relSliderFill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            background-color: #556B2F;
+            border-radius: 3px;
+            pointer-events: none;
+        }
+
+        .spaceRow .relSliderFill {
+            background-color: #6D769E;
+        }
+
+        .relSliderThumb {
+            position: absolute;
+            top: 50%;
+            width: 16px;
+            height: 16px;
+            background-color: #ffffff;
+            border: 2px solid #556B2F;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        .spaceRow .relSliderThumb {
+            border-color: #6D769E;
+        }
+
+        .echoRow {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dotted #eeeeee;
+        }
+
+        .echoRow label {
+            color: #5c6488;
+            font-weight: 600;
+        }
+
+        .echoRow .relSliderFill {
+            background-color: #6D769E;
+        }
+
+        .echoRow .relSliderThumb {
+            border-color: #6D769E;
+        }
+
+        .reverbRow {
+            margin-top: 4px;
+        }
+
+        .reverbRow label {
+            color: #7a5c75;
+            font-weight: 600;
+        }
+
+        .reverbRow .relSliderFill {
+            background-color: #8C6987;
+        }
+
+        .reverbRow .relSliderThumb {
+            border-color: #8C6987;
+        }
+
+        .relSliderNotch {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 2px;
+            height: 18px;
+            background-color: #555555;
+            pointer-events: none;
+            border-radius: 1px;
+            z-index: 2;
+        }
+
+        /* Collapsible FX Drawer */
+        .fxDrawer {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #e2e2e2;
+        }
+
+        .fxDrawer.open {
+            display: block;
+        }
+
+        .fxSubHeader {
+            font-size: 10px;
+            font-weight: 700;
+            color: #435524;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin: 4px 0 8px 0;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #eef2e6;
+        }
+
+        .fxRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+            gap: 8px;
+        }
+
+        .fxRow label {
+            width: 98px;
+            color: #666;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            text-align: left;
+            flex-shrink: 0;
+        }
+
+        .fxRow select {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            background: #fafafa;
+        }
+
+        /* Breath Synchronization Display */
+        .radioTrackControl {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .radioCategoryLabel {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #666;
+            margin: 12px 0 6px 0;
+            text-align: left;
+        }
+
+        .radioGrid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .radioGrid label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 500;
+            background: #f8f8f8;
+            border: 1px solid #e5e5e5;
+            padding: 9px 6px;
+            border-radius: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .radioGrid label.relaxRadioLabel {
+            grid-column: 1 / -1;
+            margin-top: 8px;
+            background: #eef3ef;
+            border-color: #c9d8cc;
+            color: #2f4736;
+            font-weight: 600;
+        }
+
+        .radioGrid input[type="radio"] {
+            margin-right: 6px;
+            accent-color: #556B2F;
+        }
+
+        .boxContainer {
+            height: 280px;
+            width: 280px;
+            margin: 16px auto 12px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            background: radial-gradient(circle at center, #25363a 0%, #172225 100%);
+            border-radius: 24px;
+            border: 2px solid #cbd6d3;
+            box-shadow: inset 0 4px 24px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: background 0.9s ease, border-color 0.9s ease, box-shadow 0.9s ease;
+        }
+
+        .boxContainer.stage-inhale {
+            background: radial-gradient(circle at center, #3d3320 0%, #1c1913 100%);
+            border-color: #e6c878;
+            box-shadow: inset 0 4px 28px rgba(244, 196, 78, 0.22), 0 6px 20px rgba(218, 165, 32, 0.16);
+        }
+
+        .boxContainer.stage-hold {
+            background: radial-gradient(circle at center, #1e3a2f 0%, #11221c 100%);
+            border-color: #74c69d;
+            box-shadow: inset 0 4px 30px rgba(82, 183, 136, 0.25), 0 6px 20px rgba(82, 183, 136, 0.16);
+        }
+
+        .boxContainer.stage-exhale {
+            background: radial-gradient(circle at center, #1d3142 0%, #111c26 100%);
+            border-color: #90caf9;
+            box-shadow: inset 0 4px 28px rgba(100, 181, 246, 0.20), 0 6px 18px rgba(100, 181, 246, 0.14);
+        }
+
+        .boxContainer.stage-relax {
+            background: radial-gradient(circle at center, #233829 0%, #142018 100%);
+            border-color: #a5d6a7;
+            box-shadow: inset 0 4px 28px rgba(129, 199, 132, 0.20), 0 6px 18px rgba(129, 199, 132, 0.12);
+        }
+
+        /* GPU Sub-Pixel Scaled Breathing Box (246px base * 0.276 = 68px resting, 1.0 = 246px full) */
+        #animatedBox {
+            width: 246px;
+            height: 246px;
+            transform: scale(0.276);
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+            border: 2.5px solid rgba(255, 255, 255, 0.85);
+            border-radius: 22px;
+            position: relative;
+            z-index: 2;
+            will-change: transform, background, border-color, box-shadow, border-radius;
+            box-shadow: 0 0 22px rgba(255, 255, 255, 0.18);
+        }
+
+        #breathPhaseLabel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            text-align: center;
+            z-index: 3;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            text-indent: 1.8px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.96);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+            user-select: none;
+            pointer-events: none;
+            transition: top 0.25s ease, font-size 0.25s ease, opacity 0.25s ease;
+        }
+
+        .boxContainer.has-countdown #breathPhaseLabel {
+            top: 22%;
+            font-size: 12.5px;
+            letter-spacing: 1.6px;
+            text-indent: 1.6px;
+            opacity: 0.92;
+        }
+
+        @keyframes breathQueueBlink {
+
+            0%,
+            100% {
+                opacity: 0.92;
+            }
+
+            50% {
+                opacity: 0.38;
+            }
+        }
+
+        #breathQueuedBanner {
+            display: none;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 4;
+            background: rgba(18, 28, 30, 0.78);
+            border: 1px solid rgba(255, 209, 102, 0.55);
+            color: #ffe299;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            text-align: center;
+            padding: 3px 9px;
+            border-radius: 6px;
+            white-space: nowrap;
+            animation: breathQueueBlink 1.8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        #breathQueuedBanner.visible {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #animatedBox.phase-inhale {
+            background: radial-gradient(circle, rgba(244, 196, 78, 0.48) 0%, rgba(218, 165, 32, 0.22) 100%);
+            border-color: #ffd166;
+            box-shadow: 0 0 34px rgba(244, 196, 78, 0.45), inset 0 0 18px rgba(255, 209, 102, 0.25);
+        }
+
+        #animatedBox.phase-hold {
+            background: radial-gradient(circle, rgba(82, 183, 136, 0.44) 0%, rgba(45, 106, 79, 0.22) 100%);
+            border-color: #74c69d;
+            box-shadow: 0 0 30px rgba(82, 183, 136, 0.42), inset 0 0 18px rgba(116, 198, 157, 0.25);
+        }
+
+        #animatedBox.phase-exhale {
+            background: radial-gradient(circle, rgba(100, 181, 246, 0.42) 0%, rgba(58, 124, 165, 0.20) 100%);
+            border-color: #90caf9;
+            box-shadow: 0 0 26px rgba(100, 181, 246, 0.38), inset 0 0 14px rgba(144, 202, 249, 0.22);
+        }
+
+        #animatedBox.relaxCircle {
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(129, 199, 132, 0.34) 0%, rgba(76, 175, 80, 0.14) 100%);
+            border: 2.5px solid rgba(165, 214, 167, 0.85);
+            box-shadow: 0 0 36px rgba(129, 199, 132, 0.35);
+        }
+
+        /* Nadi Shodhana Left/Right Nostril Visual Indicators inside Sanctuary Box */
+        #nadiNostrilBar {
+            display: none;
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            right: 14px;
+            z-index: 4;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        #nadiNostrilBar.visible {
+            display: flex;
+        }
+
+        .nostrilPill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(15, 24, 28, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: rgba(255, 255, 255, 0.40);
+            transition: all 0.35s ease;
+        }
+
+        .nostrilPill.active-inhale {
+            background: rgba(244, 196, 78, 0.28);
+            border-color: #ffd166;
+            color: #fff3cc;
+            box-shadow: 0 0 12px rgba(244, 196, 78, 0.45);
+            transform: scale(1.05);
+        }
+
+        .nostrilPill.active-exhale {
+            background: rgba(100, 181, 246, 0.28);
+            border-color: #90caf9;
+            color: #e3f2fd;
+            box-shadow: 0 0 12px rgba(100, 181, 246, 0.45);
+            transform: scale(1.05);
+        }
+
+        /* Sub-Guidance & Big Pure Number Countdown inside Sanctuary Box */
+        #breathSubLabel {
+            position: absolute;
+            bottom: 14px;
+            left: 12px;
+            right: 12px;
+            z-index: 4;
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            color: rgba(255, 255, 255, 0.92);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            min-height: 15px;
+        }
+
+        #breathCountdownBadge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 68px;
+            height: 68px;
+            z-index: 4;
+            font-size: 38px;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: 0;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+            pointer-events: none;
+            user-select: none;
+            display: none;
+        }
+
+        #breathCountdownBadge.visible {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Dedicated Box, Ida•Pingala & Kumbhaka Pranayama Sanctuary Control Panels */
+        .practiceGroupLabel {
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #666;
+            text-align: left;
+            margin: 2px 0 5px 2px;
+        }
+
+        .pranayamaSceneGrid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .sceneButton.pranayamaBtn.active {
+            background-color: #2d6a4f;
+            border-color: #2d6a4f;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(45, 106, 79, 0.28);
+        }
+
+        /* "Do you want to end this practice?" Confirmation Prompt */
+        #practiceEndPrompt {
+            display: none;
+            background: #fff8e6;
+            border: 1.5px solid #e6b84d;
+            border-left: 4px solid #d97706;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-top: 10px;
+            text-align: left;
+            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.12);
+        }
+
+        #practiceEndPrompt.visible {
+            display: block;
+        }
+
+        .practicePromptTitle {
+            font-size: 12px;
+            font-weight: 700;
+            color: #7c4a03;
+            margin-bottom: 4px;
+        }
+
+        .practicePromptSub {
+            font-size: 10.5px;
+            color: #6b4c1b;
+            margin-bottom: 8px;
+            line-height: 1.35;
+        }
+
+        .practicePromptActions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .practicePromptBtn {
+            flex: 1;
+            min-width: 110px;
+            padding: 7px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 7px;
+            border: 1px solid #d4c49e;
+            background: #ffffff;
+            color: #333;
+        }
+
+        .practicePromptBtn.primary {
+            background: #2d6a4f;
+            border-color: #1b4332;
+            color: #ffffff;
+        }
+
+        .practicePromptBtn.warn {
+            background: #d97706;
+            border-color: #b45309;
+            color: #ffffff;
+        }
+
+        #boxControlPanel,
+        #nadiControlPanel,
+        #pranayamaControlPanel {
+            display: none;
+            background: linear-gradient(180deg, #f3f7f4 0%, #eaf1ec 100%);
+            border: 1.5px solid #b8d0c0;
+            border-left: 4px solid #2d6a4f;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin: 8px 0 6px 0;
+            text-align: left;
+            box-shadow: 0 2px 6px rgba(45, 106, 79, 0.08);
+        }
+
+        #boxControlPanel.visible,
+        #nadiControlPanel.visible,
+        #pranayamaControlPanel.visible {
+            display: block;
+        }
+
+        /* Sequencer Paused State during Standalone Pranayama (Ida•Pingala / Kumbhaka) */
+        .sequencerPausedBanner {
+            display: none;
+            background: #eef6f0;
+            border: 1px solid #b8d4c2;
+            color: #2d6a4f;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 7px 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .sequencerPausedBanner.visible {
+            display: block;
+        }
+
+        .sequencerSectionDimmed {
+            opacity: 0.45;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .pranayamaHeaderRow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .pranayamaTitle {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #1b4332;
+        }
+
+        .pranayamaRoundBadge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: #e3f2e7;
+            color: #1b4332;
+            border: 1px solid #a8d5b5;
+            white-space: nowrap;
+            flex-shrink: 0;
+            line-height: 1.1;
+        }
+
+        .pranayamaGrid {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr 0.85fr;
+            gap: 7px;
+            margin-bottom: 9px;
+        }
+
+        .pranayamaField {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .pranayamaField label {
+            font-size: 8.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #2d5a43;
+        }
+
+        .pranayamaField select {
+            width: 100%;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 6px;
+            border-radius: 6px;
+            border: 1px solid #b7cec0;
+            background: #ffffff;
+            color: #1c2e24;
+            outline: none;
+        }
+
+        .pranayamaActionRow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #kumbhakaStartNowBtn {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            text-align: center;
+            border-radius: 6px;
+            background: #2d6a4f;
+            color: #ffffff;
+            border: 1px solid #1b4332;
+            box-shadow: 0 2px 8px rgba(45, 106, 79, 0.22);
+        }
+
+        #kumbhakaStartNowBtn.connect-pulse {
+            background: #d97706;
+            border-color: #b45309;
+            animation: pulseQueued 1.4s infinite ease-in-out;
+        }
+
+        #kumbhakaSkipPhaseBtn {
+            padding: 8px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 6px;
+            background: #ffffff;
+            color: #2d5a43;
+            border: 1px solid #b7cec0;
+        }
+
+        .pranayamaSequenceHint {
+            font-size: 9.5px;
+            color: #466654;
+            margin-top: 6px;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .emptyNotice {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            padding: 10px 0;
+            font-style: italic;
+        }
+
+        /* --- PRACTICE vs. LAB MODE SWITCHER, LOCKED SLIDERS & FREE SCROLL --- */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        .mainContainer {
+            transition: max-width 0.25s ease;
+        }
+
+        /* Sticky Top Mode & Segment Navigation Deck */
+        .modeSwitcherCard {
+            position: sticky;
+            top: 8px;
+            z-index: 950;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-radius: 12px;
+            padding: 8px 10px;
+            margin: 8px 0 12px 0;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid #dfe4da;
+        }
+
+        .modeSwitcherBar {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto auto auto;
+            gap: 5px;
+            background: #f1f3ee;
+            padding: 4px;
+            border-radius: 9px;
+        }
+
+        .modeSwitchBtn {
+            padding: 8px 8px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .modeSwitchBtn.active {
+            background: #556B2F;
+            color: #ffffff;
+            border-color: #435524;
+            box-shadow: 0 2px 6px rgba(85, 107, 47, 0.25);
+        }
+
+        #modeBtnLab.modeSwitchBtn.active {
+            background: #3d3356;
+            border-color: #2c2440;
+            box-shadow: 0 2px 6px rgba(61, 51, 86, 0.28);
+        }
+
+        #modeBtnRemote {
+            padding: 8px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 7px;
+            border: 1px solid #d4dbd0;
+            background: #ffffff;
+            color: #3f5122;
+            white-space: nowrap;
+        }
+
+        #modeBtnTheme,
+        #modeBtnHelp {
+            padding: 8px 8px;
+            font-size: 13px;
+            font-weight: 800;
+            border-radius: 7px;
+            border: 1px solid #d4dbd0;
+            background: #ffffff;
+            color: #3f5122;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 30px;
+        }
+
+        /* Interactive Spotlight Onboarding Tour */
+        #tourOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            pointer-events: auto;
+        }
+
+        #tourOverlay.visible {
+            display: block;
+        }
+
+        #tourSpotlight {
+            position: fixed;
+            top: 20%;
+            left: 10%;
+            width: 80%;
+            height: 120px;
+            border-radius: 12px;
+            border: 2px solid #a8d5b5;
+            box-shadow: 0 0 0 9999px rgba(10, 16, 13, 0.74), 0 0 24px rgba(168, 213, 181, 0.5);
+            pointer-events: none;
+            transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 2501;
+        }
+
+        #tourCard {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100vw - 28px);
+            max-width: 360px;
+            background: #ffffff;
+            color: #1e2923;
+            border: 1.5px solid #8fa668;
+            border-radius: 14px;
+            padding: 14px 16px;
+            text-align: left;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+            z-index: 2502;
+            transition: top 0.25s ease;
+        }
+
+        .tourCardHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .tourStepBadge {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: #eef3e6;
+            color: #3f5122;
+            border: 1px solid #c5d4b2;
+        }
+
+        .tourSkipBtn {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: #666;
+        }
+
+        .tourCardTitle {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1b4332;
+            margin-bottom: 5px;
+        }
+
+        .tourCardDesc {
+            font-size: 12px;
+            line-height: 1.45;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+
+        .tourCardActions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .tourNavBtn {
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1px solid #cfd8c7;
+            background: #f7f9f5;
+            color: #2c3819;
+        }
+
+        .tourNavBtn.primary {
+            flex: 1;
+            background: #556B2F;
+            border-color: #435524;
+            color: #ffffff;
+            text-align: center;
+        }
+
+        #modeBtnRemote.remote-host-active {
+            background: #1b4332;
+            color: #ffffff;
+            border-color: #122e22;
+            box-shadow: 0 2px 6px rgba(27, 67, 50, 0.28);
+        }
+
+        #modeBtnRemote.remote-controller-active {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #1d4ed8;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+        }
+
+        .remoteActiveBanner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 6px;
+            padding: 6px 10px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: left;
+        }
+
+        .remoteActiveBanner.visible {
+            display: flex;
+        }
+
+        .remoteActiveBanner.role-controller {
+            background: #eff6ff;
+            border: 1px solid #93c5fd;
+            color: #1e3a8a;
+        }
+
+        .remoteActiveBanner.role-host {
+            background: #ecfdf5;
+            border: 1px solid #86efac;
+            color: #14532d;
+        }
+
+        .remoteBannerActionBtn {
+            padding: 3px 8px;
+            font-size: 10.5px;
+            font-weight: 700;
+            border-radius: 5px;
+            border: 1px solid rgba(0, 0, 0, 0.18);
+            background: #ffffff;
+            color: #222;
+            flex-shrink: 0;
+        }
+
+        .remoteModalCard {
+            width: 100%;
+            max-width: 390px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 16px;
+            text-align: left;
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+            border: 1px solid #dce2d5;
+        }
+
+        .remoteOptionBox {
+            background: #f7f9f5;
+            border: 1px solid #dde4d5;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .remoteOptionBox.remote-mat-box {
+            background: #f5f8ff;
+            border-color: #d0def7;
+        }
+
+        .remoteOptionTitle {
+            font-size: 13px;
+            font-weight: 800;
+            color: #222;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .remoteOptionDesc {
+            font-size: 11.5px;
+            color: #555;
+            line-height: 1.35;
+            margin-bottom: 10px;
+        }
+
+        .remoteCodeDisplay {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 5px;
+            color: #1b4332;
+            background: #ffffff;
+            border: 1.5px dashed #8fa668;
+            border-radius: 9px;
+            padding: 8px 12px;
+            text-align: center;
+            margin-bottom: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .remoteQrContainer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border: 1px solid #e2e8dd;
+            border-radius: 9px;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        #remoteQrCanvasWrap {
+            min-width: 156px;
+            min-height: 156px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #remoteQrCanvasWrap canvas,
+        #remoteQrCanvasWrap img {
+            width: 156px !important;
+            height: 156px !important;
+            margin: 0 auto;
+        }
+
+        .remoteCodeInputRow {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .remoteCodeInput {
+            width: 115px;
+            padding: 8px 10px;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 4px;
+            text-align: center;
+            border-radius: 8px;
+            border: 1.5px solid #93c5fd;
+            background: #ffffff;
+            color: #1e3a8a;
+            outline: none;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .remotePrimaryBtn {
+            flex: 1;
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1px solid #435524;
+            background: #556B2F;
+            color: #ffffff;
+            cursor: pointer;
+        }
+
+        .remotePrimaryBtn.mat-btn {
+            background: #2563eb;
+            border-color: #1d4ed8;
+        }
+
+        .remoteRoleGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .remoteRoleBtn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 10px 8px;
+            border-radius: 9px;
+            border: 1.5px solid #cfd8c7;
+            background: #ffffff;
+            color: #2b3323;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s ease;
+        }
+
+        .remoteRoleBtn .roleTitle {
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .remoteRoleBtn .roleSub {
+            font-size: 10px;
+            font-weight: 600;
+            color: #666;
+            line-height: 1.25;
+        }
+
+        .remoteRoleBtn.active-host {
+            background: #1b4332;
+            border-color: #122e22;
+            color: #ffffff;
+            box-shadow: 0 3px 8px rgba(27, 67, 50, 0.25);
+        }
+
+        .remoteRoleBtn.active-host .roleSub {
+            color: #d1fae5;
+        }
+
+        .remoteRoleBtn.active-controller {
+            background: #2563eb;
+            border-color: #1d4ed8;
+            color: #ffffff;
+            box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25);
+        }
+
+        .remoteRoleBtn.active-controller .roleSub {
+            color: #dbeafe;
+        }
+
+        .remoteDisconnectBtn {
+            width: 100%;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1px solid #fca5a5;
+            background: #fef2f2;
+            color: #991b1b;
+            margin-bottom: 8px;
+            display: none;
+        }
+
+        .remoteStatusLine {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #3f5122;
+            text-align: center;
+            margin: 6px 0 10px 0;
+            min-height: 16px;
+        }
+
+        /* Segment Quick-Jump Pills (1. Breath • 2. Class Flow • 3. Harmonies) */
+        .segmentNavBar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-top: 7px;
+            padding-top: 6px;
+            border-top: 1px solid #eef0eb;
+        }
+
+        .segmentNavBtn {
+            padding: 6px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 6px;
+            border: 1px solid #e0e4db;
+            background: #f8f9f6;
+            color: #4b5343;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .segmentNavBtn.active {
+            background: #eef3e6;
+            border-color: #8fa668;
+            color: #2e3d15;
+        }
+
+        #modeSwitcherHint {
+            display: none;
+        }
+
+        /* Segmented Sections (Free-Scrolling with Sticky Header Offset for Quick-Jump Pills) */
+        .practiceSegment {
+            scroll-margin-top: 104px;
+            margin-bottom: 18px;
+        }
+
+        .segmentHeaderBar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+            background: #eef2e7;
+            border: 1px solid #cfd9c2;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .segmentHeaderTitle {
+            font-size: 12.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #35441c;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .segmentStepBadge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #556B2F;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .segmentToggleIndicator {
+            font-size: 11px;
+            font-weight: 700;
+            color: #556B2F;
+            background: #ffffff;
+            border: 1px solid #c8d4b6;
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+
+        .practiceSegment.collapsed .segmentBody {
+            display: none;
+        }
+
+        .practiceSegment.collapsed .segmentHeaderBar {
+            background: #ffffff;
+            border-color: #dcded8;
+            margin-bottom: 4px;
+        }
+
+        /* Scroll-Safe Next Segment Footer Button */
+        .nextSegmentRow {
+            display: flex;
+            justify-content: center;
+            margin: -6px 0 18px 0;
+        }
+
+        .nextSegmentBtn {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #435524;
+            background: #eef2e6;
+            border: 1px dashed #b8c9a1;
+            border-radius: 9px;
+        }
+
+        /* Locked / Grayed-Out Echo & Space Sliders (Scroll-Safe Touch Zone!) */
+        .editSendsBtn {
+            padding: 5px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 6px;
+            background: #f5f6f3;
+            color: #555;
+            border: 1px solid #d4d8cf;
+        }
+
+        .editSendsBtn.active {
+            background: #4a5568;
+            color: #ffffff;
+            border-color: #2d3748;
+        }
+
+        body.mode-practice .trackControl.sends-locked .echoRow,
+        body.mode-practice .trackControl.sends-locked .reverbRow {
+            display: none !important;
+        }
+
+        body.mode-practice .trackControl.sends-unlocked .echoRow,
+        body.mode-practice .trackControl.sends-unlocked .reverbRow,
+        body.mode-lab .trackControl .echoRow,
+        body.mode-lab .trackControl .reverbRow {
+            display: flex !important;
+            opacity: 1;
+            filter: none;
+            pointer-events: auto;
+        }
+
+        body.mode-lab .editSendsBtn {
+            display: none !important;
+        }
+
+        /* --- DARK SANCTUARY / OBS STUDIO THEME (body.theme-dark) --- */
+        body.theme-dark {
+            background-color: #0e1411;
+            color: #e4ece6;
+        }
+
+        body.theme-dark .imageContainer img {
+            filter: invert(1) brightness(0.92);
+        }
+
+        body.theme-dark .modeSwitcherCard {
+            background: rgba(20, 29, 24, 0.95);
+            border-color: #293830;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+        }
+
+        body.theme-dark .modeSwitcherBar {
+            background: #111915;
+        }
+
+        body.theme-dark .modeSwitchBtn {
+            color: #a3b5aa;
+        }
+
+        body.theme-dark .modeSwitchBtn.active {
+            color: #ffffff;
+        }
+
+        body.theme-dark #modeBtnRemote,
+        body.theme-dark #modeBtnTheme,
+        body.theme-dark #modeBtnHelp {
+            background: #1c2721;
+            border-color: #2e4036;
+            color: #d7e6dc;
+        }
+
+        body.theme-dark #tourCard {
+            background: #16211b;
+            border-color: #40916c;
+            color: #e4ece6;
+        }
+
+        body.theme-dark .tourCardTitle {
+            color: #a8d5b5;
+        }
+
+        body.theme-dark .tourCardDesc {
+            color: #c7d6cc;
+        }
+
+        body.theme-dark .tourStepBadge {
+            background: #1f3127;
+            border-color: #365443;
+            color: #b7dcc6;
+        }
+
+        body.theme-dark .segmentNavBar {
+            border-top-color: #233029;
+        }
+
+        body.theme-dark .segmentNavBtn {
+            background: #17211c;
+            border-color: #27362e;
+            color: #b5c7bc;
+        }
+
+        body.theme-dark .segmentNavBtn.active {
+            background: #24382c;
+            border-color: #5d7a36;
+            color: #eef5e9;
+        }
+
+        body.theme-dark .segmentHeaderBar {
+            background: #18231d;
+            border-color: #2b3d33;
+        }
+
+        body.theme-dark .practiceSegment.collapsed .segmentHeaderBar {
+            background: #141c18;
+            border-color: #233029;
+        }
+
+        body.theme-dark .segmentHeaderTitle {
+            color: #dce8df;
+        }
+
+        body.theme-dark .segmentToggleIndicator {
+            background: #111915;
+            border-color: #2e4036;
+            color: #a9c484;
+        }
+
+        body.theme-dark .sectionPanel,
+        body.theme-dark .scenePanel,
+        body.theme-dark .bpmBarPanel,
+        body.theme-dark .pwaModalCard,
+        body.theme-dark .remoteModalCard {
+            background: #151e19;
+            border: 1px solid #24332b;
+            color: #e4ece6;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        body.theme-dark .sectionPanel h3,
+        body.theme-dark #currentTracklistDisplay,
+        body.theme-dark .practiceGroupLabel,
+        body.theme-dark .subSectionDivider {
+            color: #b8c9be;
+        }
+
+        body.theme-dark .bpmLabel {
+            color: #b4cc92;
+        }
+
+        body.theme-dark button {
+            background-color: #1d2923;
+            border-color: #2f4238;
+            color: #e2ebe4;
+        }
+
+        body.theme-dark .sceneButton {
+            background: #1b2620;
+            border-color: #2c3d34;
+            color: #dce6df;
+        }
+
+        body.theme-dark .sceneButton.active {
+            background-color: #556B2F;
+            border-color: #6d883d;
+            color: #ffffff;
+        }
+
+        body.theme-dark .sceneButton.pranayamaBtn.active {
+            background-color: #2d6a4f;
+            border-color: #40916c;
+            color: #ffffff;
+        }
+
+        body.theme-dark #playStopButton {
+            background: #1f2d25;
+            border-color: #364d40;
+            color: #eef5f0;
+        }
+
+        body.theme-dark #playStopButton.playing {
+            background: #2b3a32;
+            border-color: #527361;
+            color: #ffffff;
+        }
+
+        body.theme-dark .trackControl.track-drum {
+            background: #18221b;
+            border-color: #2a3b2e;
+            border-left-color: #6b873b;
+        }
+
+        body.theme-dark .trackControl.track-breath {
+            background: #152128;
+            border-color: #243844;
+            border-left-color: #4ea0d0;
+        }
+
+        body.theme-dark .trackControl.track-binaural {
+            background: #1c1926;
+            border-color: #312b42;
+            border-left-color: #8b68c4;
+        }
+
+        body.theme-dark .trackControl.track-ambient {
+            background: #211d17;
+            border-color: #383126;
+            border-left-color: #ba935e;
+        }
+
+        body.theme-dark .trackControl.is-muted {
+            background: #121714 !important;
+            border-color: #1f2923 !important;
+            border-left-color: #49544d !important;
+            opacity: 0.5;
+        }
+
+        body.theme-dark .trackTitle {
+            color: #edf4ef !important;
+        }
+
+        body.theme-dark .roleSubtitle,
+        body.theme-dark .sliderRow label,
+        body.theme-dark .seqSelectorGroup label,
+        body.theme-dark .fxRow label {
+            color: #9cb0a3;
+        }
+
+        body.theme-dark .seqControlBar,
+        body.theme-dark .masterGrooveBar,
+        body.theme-dark .remoteOptionBox {
+            background: #111814 !important;
+            border-color: #25342c !important;
+        }
+
+        body.theme-dark select,
+        body.theme-dark input[type="text"] {
+            background: #18231d !important;
+            border-color: #2f4238 !important;
+            color: #e6efe9 !important;
+        }
+
+        body.theme-dark .relSliderTrack {
+            background: #28362e;
+        }
+
+        body.theme-dark .stepLedPreview {
+            background: #101613;
+            border-color: #222e27;
+        }
+
+        body.theme-dark .stepLedDot {
+            background: #222d26;
+        }
+
+        body.theme-dark .stepLedDot.downbeat {
+            background: #303f36;
+        }
+
+        body.theme-dark #boxControlPanel,
+        body.theme-dark #nadiControlPanel,
+        body.theme-dark #pranayamaControlPanel {
+            background: linear-gradient(180deg, #16241d 0%, #121d17 100%);
+            border-color: #294537;
+            border-left-color: #40916c;
+        }
+
+        body.theme-dark .pranayamaTitle,
+        body.theme-dark .pranayamaField label,
+        body.theme-dark .pranayamaSequenceHint {
+            color: #b7dcc6;
+        }
+
+        body.theme-dark .nextSegmentBtn {
+            background: #18231d;
+            border-color: #2f4538;
+            color: #b8d197;
+        }
+
+        /* Lab Sequencer Quick Chain & Performance Toolbar */
+        .labSeqToolbar {
+            background: linear-gradient(180deg, #f5f2fb 0%, #ede8f7 100%);
+            border: 1.5px solid #d2c6eb;
+            border-left: 4px solid #5b3ea8;
+            border-radius: 10px;
+            padding: 10px 11px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .labSeqToolbarTop {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .labChainToggleBtn {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 7px;
+            border: 1px solid #b8a5e3;
+            background: #ffffff;
+            color: #4a3d6b;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .labChainToggleBtn.active {
+            background: #5b3ea8;
+            border-color: #462d87;
+            color: #ffffff;
+            box-shadow: 0 1px 6px rgba(91, 62, 168, 0.28);
+        }
+
+        .labChainToggleBtn.paused-edit {
+            background: #fff8e6;
+            border-color: #d97706;
+            color: #92400e;
+        }
+
+        .labStageStatusLabel {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #4a3d6b;
+            background: rgba(255, 255, 255, 0.75);
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #dfd7f2;
+        }
+
+        .labStagePillRow {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+        }
+
+        .labStagePill {
+            padding: 5px 2px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 6px;
+            border: 1px solid #cfc4e6;
+            background: #ffffff;
+            color: #4a3d6b;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .labStagePill.active {
+            background: #5b3ea8;
+            border-color: #3d2673;
+            color: #ffffff;
+            box-shadow: 0 1px 5px rgba(91, 62, 168, 0.3);
+        }
+
+        .labStagePill.skipped {
+            opacity: 0.42;
+            background: #f2f0f7;
+            color: #7a728f;
+        }
+
+        .labStagePill.has-edit::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #f59e0b;
+        }
+
+        .labSeqActionRow {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding-top: 6px;
+            border-top: 1px solid rgba(195, 181, 226, 0.55);
+        }
+
+        .labSeqMiniBtn {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 6px 9px;
+            border-radius: 6px;
+            border: 1px solid #c7bce0;
+            background: #ffffff;
+            color: #3d2c63;
+            cursor: pointer;
+        }
+
+        .labSeqMiniBtn.apply-all {
+            background: #eef2e6;
+            border-color: #b8c9a1;
+            color: #3f5122;
+        }
+
+        .labSeqMiniBtn.save-btn {
+            margin-left: auto;
+            background: #f4f6f0;
+            border-color: #cdd8be;
+            color: #435524;
+        }
+
+        .labSeqMiniBtn.save-btn.dirty {
+            background: #fff8e6;
+            border-color: #e6c567;
+            color: #8a6300;
+        }
+
+        .labSeqMiniBtn.reset-btn {
+            background: #f9f9f9;
+            border-color: #dcdcdc;
+            color: #666;
+        }
+
+        /* Practice Mode (Default): Hide deep technical Lab controls for a clean, calm interface */
+        body.mode-practice .lab-only,
+        body.mode-practice .trackFxToggle,
+        body.mode-practice .fxDrawer,
+        body.mode-practice .stepLedPreview,
+        body.mode-practice .gridHintRow,
+        body.mode-practice .plockInspectorBox,
+        body.mode-practice #fvMasterMeterBox,
+        body.mode-practice .copyGrooveBtn {
+            display: none !important;
+        }
+
+        /* Lab Mode: Disable scroll-snap so editing bottom tracks (like Perc) never jumps */
+        html.mode-lab-root {
+            scroll-snap-type: none !important;
+        }
+
+        body.mode-lab .practiceSegment {
+            scroll-snap-align: none !important;
+        }
+
+        /* Lab Mode: Wider Sequencer Pads & Horizontal Multi-Column Studio Layout on Landscape/Tablet/Desktop */
+        body.mode-lab .stepLedDot {
+            height: 17px;
+        }
+
+        @media (min-width: 640px) {
+            body.mode-lab .mainContainer {
+                max-width: 680px;
+            }
+
+            body.mode-lab .stepLedDot {
+                height: 20px;
+            }
+        }
+
+        @media (min-width: 900px) {
+            body.mode-lab .mainContainer {
+                max-width: 1120px;
+                padding: 15px 24px;
+            }
+
+            body.mode-lab .workspaceGrid {
+                display: grid;
+                grid-template-columns: 390px minmax(0, 1fr);
+                gap: 20px;
+                align-items: start;
+            }
+
+            body.mode-lab .workspaceColLeft,
+            body.mode-lab .workspaceColRight {
+                position: sticky;
+                top: 98px;
+                max-height: calc(100vh - 108px);
+                overflow-y: auto;
+                padding-right: 4px;
+                scrollbar-width: thin;
+            }
+
+            body.mode-lab .nextSegmentRow {
+                display: none;
+            }
+        }
+
+        /* PWA Save to Home Screen Button, iOS Guide Modal & Offline Badge */
+        .pwaHeaderInstallRow {
+            margin: 0 0 8px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .pwaHeaderInstallBtn {
+            width: 100%;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 6px;
+            border: 1px solid #c5d4b2;
+            background: #f3f6ee;
+            color: #3f5122;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .pwaModalBackdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(18, 22, 20, 0.62);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .pwaModalBackdrop.visible {
+            display: flex;
+        }
+
+        .pwaModalCard {
+            width: 100%;
+            max-width: 360px;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 18px 18px 16px 18px;
+            text-align: left;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            border: 1px solid #dce2d5;
+        }
+
+        .pwaModalCard h3 {
+            font-size: 15px;
+            font-weight: 800;
+            color: #2c3819;
+            margin-bottom: 8px;
+        }
+
+        .pwaModalSteps {
+            font-size: 12.5px;
+            color: #333;
+            line-height: 1.5;
+            background: #f6f8f3;
+            border: 1px solid #e1e8d8;
+            border-radius: 9px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+        }
+
+        .pwaModalCloseBtn {
+            width: 100%;
+            padding: 9px;
+            font-size: 12.5px;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1px solid #435524;
+            background: #556B2F;
+            color: #ffffff;
+            cursor: pointer;
+        }
+
+        #pwaOfflineBadge {
+            display: none;
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1500;
+            background: #1e2923;
+            color: #ffe299;
+            border: 1px solid #d97706;
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        #pwaOfflineBadge.visible {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* School of Lila Auth Gate & Quiet Profile Link */
+        body.shala-auth-pending .mainContainer,
+        body.shala-auth-denied .mainContainer {
+            display: none !important;
+        }
+
+        .shalaAccessGate {
+            display: none;
+            min-height: 100vh;
+            width: 100%;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 18px;
+        }
+
+        body.shala-auth-pending .shalaAccessGate,
+        body.shala-auth-denied .shalaAccessGate {
+            display: flex;
+        }
+
+        .shalaGateLoading {
+            display: none;
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7265;
+            letter-spacing: 0.2px;
+        }
+
+        body.shala-auth-pending .shalaGateLoading {
+            display: block;
+        }
+
+        .shalaGateCard {
+            display: none;
+            width: 100%;
+            max-width: 360px;
+            background: #ffffff;
+            border: 1px solid #dfe4da;
+            border-radius: 14px;
+            padding: 28px 22px;
+            text-align: center;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        body.shala-auth-denied .shalaGateCard {
+            display: block;
+        }
+
+        .shalaGateMessage {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3819;
+            line-height: 1.45;
+            margin: 0 0 18px 0;
+        }
+
+        .shalaGateBtn {
+            display: inline-block;
+            padding: 10px 22px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #ffffff;
+            background: #556B2F;
+            border: 1px solid #435524;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: opacity 0.15s ease;
+        }
+
+        .shalaGateBtn:hover {
+            opacity: 0.92;
+        }
+
+        /* Shared <lila-header> Theme Variables (Light & Dark Sanctuary) */
+        lila-header {
+            --lila-bg: rgba(255, 255, 255, 0.96);
+            --lila-border: #dfe4da;
+            --lila-ink: #222;
+            --lila-muted: #6b7265;
+            --lila-accent: #556B2F;
+        }
+
+        body.theme-dark lila-header {
+            --lila-bg: rgba(20, 29, 24, 0.95);
+            --lila-border: #293830;
+            --lila-ink: #e4ece6;
+            --lila-muted: #8fa396;
+            --lila-accent: #40916c;
+        }
+
+        lila-header:not(:defined) {
+            display: none;
+        }
+
+        /* Live Audio Leave Confirmation Modal */
+        .leaveConfirmCard {
+            text-align: center;
+        }
+
+        .leaveConfirmMessage {
+            font-size: 14.5px;
+            font-weight: 600;
+            color: #2c3819;
+            line-height: 1.45;
+            margin: 0 0 16px 0;
+        }
+
+        .leaveConfirmActions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .leaveConfirmBtn {
+            flex: 1;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .leaveConfirmBtn.stay {
+            background: #f3f5f1;
+            color: #333;
+            border: 1px solid #d4dbd0;
+        }
+
+        .leaveConfirmBtn.leave {
+            background: #556B2F;
+            color: #ffffff;
+            border: 1px solid #435524;
+        }
+
+        body.theme-dark .shalaGateLoading {
+            color: #93a69a;
+        }
+
+        body.theme-dark .shalaGateCard {
+            background: #16211b;
+            border-color: #293830;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        body.theme-dark .shalaGateMessage {
+            color: #e4ece6;
+        }
+
+        body.theme-dark .shalaGateBtn {
+            background: #40916c;
+            border-color: #2d6a4f;
+        }
+
+        body.theme-dark .leaveConfirmMessage {
+            color: #e4ece6;
+        }
+
+        body.theme-dark .leaveConfirmBtn.stay {
+            background: #1c2721;
+            color: #d7e6dc;
+            border-color: #2e4036;
+        }
+
+        body.theme-dark .leaveConfirmBtn.leave {
+            background: #40916c;
+            border-color: #2d6a4f;
+            color: #ffffff;
+        }
+    </style>
+</head>
+
+<body class="mode-practice shala-auth-pending">
+
+    <!-- Shared School of Lila Cross-App Header -->
+    <lila-header id="lilaHeader" sticky="false" compact="true"></lila-header>
+
+    <!-- School of Lila Account & Digital Shala Access Gate -->
+    <div id="shalaAccessGate" class="shalaAccessGate" aria-live="polite">
+        <div id="shalaGateLoading" class="shalaGateLoading">Checking your account…</div>
+        <div id="shalaGateCard" class="shalaGateCard">
+            <p id="shalaGateMessage" class="shalaGateMessage">Your Digital Shala membership is not active yet</p>
+            <a id="shalaGateProfileLink" class="shalaGateBtn" href="/profile/">Go to Profile</a>
+        </div>
+    </div>
+
+    <!-- Live Audio Navigation Guard Modal (triggered by <lila-header> beforeNavigate) -->
+    <div id="leaveLooperConfirmModal" class="pwaModalBackdrop" role="dialog" aria-modal="true"
+        aria-labelledby="leaveLooperConfirmText">
+        <div class="pwaModalCard leaveConfirmCard" onclick="event.stopPropagation()">
+            <p id="leaveLooperConfirmText" class="leaveConfirmMessage">Audio is currently playing. Leave Looper?</p>
+            <div class="leaveConfirmActions">
+                <button type="button" id="leaveLooperStayBtn" class="leaveConfirmBtn stay">Stay</button>
+                <button type="button" id="leaveLooperLeaveBtn" class="leaveConfirmBtn leave">Leave Looper</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save to Home Screen Instructions Modal (iOS Safari & Browser Fallback) -->
+    <div id="pwaInstallGuideModal" class="pwaModalBackdrop" onclick="closePWAInstallModal(event)">
+        <div class="pwaModalCard" onclick="event.stopPropagation()">
+            <h3>📲 Save Fullvinyasa to Home Screen</h3>
+            <div class="pwaModalSteps" id="pwaModalStepsText">
+                <strong>On iPhone / iPad (Safari):</strong><br>
+                1. Tap the <strong>Share</strong> icon (square with arrow ↑) at the bottom of Safari.<br>
+                2. Scroll down and tap <strong>Add to Home Screen</strong>.<br><br>
+                <strong>On Android (Chrome):</strong><br>
+                1. Tap the <strong>⋮ Menu</strong> in the top right.<br>
+                2. Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+            </div>
+            <button type="button" class="pwaModalCloseBtn" onclick="closePWAInstallModal()">Got It</button>
+        </div>
+    </div>
+
+    <!-- Mat Remote Control Modal (PeerJS P2P + WSS Hotel Wi-Fi Relay) -->
+    <div id="remoteControlModal" class="pwaModalBackdrop" onclick="closeRemoteControlModal(event)">
+        <div class="remoteModalCard" onclick="event.stopPropagation()">
+            <h3 style="font-size:15px;font-weight:800;color:#2c3819;margin-bottom:4px;">📡 Pair Devices &amp; Choose
+                Remote</h3>
+            <div id="remoteModalStatusText" class="remoteStatusLine">Room is live. Scan QR or enter the 4-digit code on
+                your other device.</div>
+
+            <button type="button" id="remoteDisconnectBtn" class="remoteDisconnectBtn"
+                onclick="disconnectRemoteSession()">
+                ✕ Disconnect Remote Session
+            </button>
+
+            <!-- STEP 1: Connect Both Devices to the Same 4-Digit Room -->
+            <div class="remoteOptionBox">
+                <div class="remoteOptionTitle">
+                    <span>🔗 Step 1: Connect Your Two Devices</span>
+                    <div style="display:flex;gap:4px;">
+                        <button type="button" id="remoteToggleQrBtn"
+                            style="font-size:10.5px;padding:2px 7px;border-radius:5px;display:none;"
+                            onclick="toggleRemoteQrVisibility()">📱 Show QR</button>
+                        <button type="button" style="font-size:10.5px;padding:2px 7px;border-radius:5px;"
+                            onclick="regenerateHostRoomCode()" title="Generate a new 4-digit code">↻ New Code</button>
+                    </div>
+                </div>
+                <div class="remoteOptionDesc">
+                    Scan this QR code with your other device's camera, or type one device's 4-digit code into the other:
+                </div>
+                <div class="remoteCodeDisplay" id="remoteHostCodeDisplay">----</div>
+                <div class="remoteQrContainer" id="remoteQrContainer">
+                    <div id="remoteQrCanvasWrap"></div>
+                    <div style="font-size:10.5px;color:#555;margin-top:6px;text-align:center;">
+                        Scan with phone camera to pair immediately
+                    </div>
+                    <button type="button" style="margin-top:6px;font-size:11px;padding:4px 10px;"
+                        onclick="copyRemoteDirectLink()">
+                        🔗 Copy Pairing Link
+                    </button>
+                </div>
+                <div style="font-size:11px;font-weight:700;color:#334155;margin:8px 0 5px 0;">
+                    Or enter the other device's 4-digit code here:
+                </div>
+                <div class="remoteCodeInputRow">
+                    <input type="text" id="remoteJoinCodeInput" class="remoteCodeInput" inputmode="numeric"
+                        pattern="[0-9]*" maxlength="4" placeholder="1234" />
+                    <button type="button" id="remoteConnectMatBtn" class="remotePrimaryBtn mat-btn"
+                        onclick="connectToHostAsController()">
+                        Pair Devices
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 2: Choose Which Device This Is (Swaps the Other Device Automatically) -->
+            <div class="remoteOptionBox remote-mat-box">
+                <div class="remoteOptionTitle">
+                    <span>🎛️ Step 2: What is THIS Device?</span>
+                </div>
+                <div class="remoteOptionDesc" style="margin-bottom:6px;">
+                    Tap below to set this device's role. Your paired device will automatically switch to the other role.
+                </div>
+                <div class="remoteRoleGrid">
+                    <button type="button" id="roleBtnHost" class="remoteRoleBtn active-host"
+                        onclick="setMyDeviceRole('host')">
+                        <span class="roleTitle">🔊 Speakers</span>
+                        <span class="roleSub">Plays Audio Here (Laptop / Stereo)</span>
+                    </button>
+                    <button type="button" id="roleBtnController" class="remoteRoleBtn"
+                        onclick="setMyDeviceRole('controller')">
+                        <span class="roleTitle">📱 Mat Remote</span>
+                        <span class="roleSub">Silent Controller (Phone on Mat)</span>
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" class="pwaModalCloseBtn" style="background:#f1f3ee;color:#333;border-color:#ccc;"
+                onclick="closeRemoteControlModal()">Done</button>
+        </div>
+    </div>
+
+    <!-- Interactive Spotlight Onboarding Tour Overlay -->
+    <div id="tourOverlay" onclick="closeInteractiveTour(event)">
+        <div id="tourSpotlight"></div>
+        <div id="tourCard" onclick="event.stopPropagation()">
+            <div class="tourCardHeader">
+                <span class="tourStepBadge" id="tourStepBadge">Step 1 of 5</span>
+                <button type="button" class="tourSkipBtn" onclick="closeInteractiveTour()">Skip ✕</button>
+            </div>
+            <div class="tourCardTitle" id="tourCardTitle">Welcome to Fullvinyasa</div>
+            <div class="tourCardDesc" id="tourCardDesc">Quick tour of your practice &amp; soundscape controls.</div>
+            <div class="tourCardActions">
+                <button type="button" id="tourPrevBtn" class="tourNavBtn" onclick="stepInteractiveTour(-1)">←
+                    Back</button>
+                <button type="button" id="tourNextBtn" class="tourNavBtn primary" onclick="stepInteractiveTour(1)">Next
+                    →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offline Mode Indicator -->
+    <div id="pwaOfflineBadge">
+        <span>⚡ Offline Mode — Using cached studio engine</span>
+    </div>
+
+    <div id="feedback-popup" class="feedbackPopup">
+        <span id="popup-message"></span>
+    </div>
+
+    <div class="mainContainer">
+        <!-- Logo -->
+        <div class="imageContainer">
+            <img src="../images/the_looper.png" alt="The Looper Logo" onerror="this.style.display='none'">
+        </div>
+
+        <!-- Non-sticky Save to Home Screen Banner (scrolls away cleanly so it never covers Lab columns) -->
+        <div class="pwaHeaderInstallRow" id="pwaHeaderInstallRow">
+            <button type="button" id="pwaInstallBtn" class="pwaHeaderInstallBtn" onclick="triggerPWAInstallAction()">
+                <span>📲 Save to Home Screen (Full-Screen App)</span>
+            </button>
+        </div>
+
+        <!-- Sticky Practice vs. Lab Mode Switcher + Remote Button + 3-Segment Navigator -->
+        <div class="modeSwitcherCard">
+            <div class="modeSwitcherBar">
+                <button type="button" id="modeBtnPractice" class="modeSwitchBtn active" onclick="setUIMode('practice')">
+                    <span>Practice</span>
+                </button>
+                <button type="button" id="modeBtnLab" class="modeSwitchBtn" onclick="setUIMode('lab')">
+                    <span>Lab</span>
+                </button>
+                <button type="button" id="modeBtnRemote" onclick="openRemoteControlModal()"
+                    title="Connect Phone as Mat Remote for Laptop">
+                    📡 Remote
+                </button>
+                <button type="button" id="modeBtnTheme" onclick="toggleStudioTheme()"
+                    title="Toggle Dark Sanctuary / Light Theme">
+                    🌙
+                </button>
+                <button type="button" id="modeBtnHelp" onclick="startInteractiveTour(0)"
+                    title="Quick Tour &amp; Instructions">
+                    ?
+                </button>
+            </div>
+            <div id="remoteActiveBanner" class="remoteActiveBanner">
+                <span id="remoteActiveBannerText">📱 Mat Remote Active</span>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                    <button type="button" id="remoteSwapRoleBannerBtn" class="remoteBannerActionBtn"
+                        onclick="swapRemoteRoles()" title="Swap which device plays audio vs. acts as Mat Remote">⇄ Swap
+                        Role</button>
+                    <button type="button" id="remoteActiveBannerBtn" class="remoteBannerActionBtn"
+                        onclick="openRemoteControlModal()">Manage</button>
+                </div>
+            </div>
+            <div class="segmentNavBar">
+                <button type="button" id="segNav_1" class="segmentNavBtn active" onclick="goToSegment(1)">1.
+                    Breath</button>
+                <button type="button" id="segNav_2" class="segmentNavBtn" onclick="goToSegment(2)">2. Class
+                    Flow</button>
+                <button type="button" id="segNav_3" class="segmentNavBtn" onclick="goToSegment(3)">3. Harmonies</button>
+            </div>
+            <div id="modeSwitcherHint">Session flow, breath pacer & mix levels</div>
+        </div>
+
+        <!-- Project Selection -->
+        <div class="projectGrid">
+            <button id="btnSelfLed01" class="projectButton" style="grid-column: 1 / -1;"
+                onclick="loadProject('Self-Led_01')">Self-Led 01 (66 BPM)</button>
+        </div>
+
+        <div id="loader">Loading samples & stems...</div>
+
+        <div class="workspaceGrid">
+            <div class="workspaceColLeft">
+                <!-- SEGMENT 1: PRACTICE & BREATH PACER -->
+                <div class="practiceSegment" id="practiceSegment_1">
+                    <div class="segmentHeaderBar" onclick="togglePracticeSegment(1)">
+                        <span class="segmentHeaderTitle">
+                            <span class="segmentStepBadge">1</span>
+                            <span>Practice & Breath Pacer</span>
+                        </span>
+                        <span class="segmentToggleIndicator" id="segIndicator_1">Hide ▴</span>
+                    </div>
+
+                    <div class="segmentBody">
+                        <!-- Master Transport Button -->
+                        <button id="playStopButton" onclick="combinedTogglePlayStop()">Play</button>
+                        <div id="currentTracklistDisplay">Currently Loaded: None</div>
+
+                        <!-- Master Tempo (BPM) Fine Adjuster (60 - 72 BPM, Zero Pitch Shift) -->
+                        <div class="bpmBarPanel">
+                            <span class="bpmLabel">Tempo: <span id="bpmValueDisplay">66</span> BPM</span>
+                            <button type="button" class="bpmNudgeBtn" onclick="nudgeBPM(-1)"
+                                title="Slower (-1 BPM)">−</button>
+                            <input type="range" id="bpmSlider" min="60" max="72" step="1" value="66"
+                                oninput="updateMasterBPM(this.value, true)">
+                            <button type="button" class="bpmNudgeBtn" onclick="nudgeBPM(1)"
+                                title="Faster (+1 BPM)">+</button>
+                            <button type="button" class="bpmResetBtn" onclick="updateMasterBPM(66, true)"
+                                title="Reset to 66 BPM">66</button>
+                        </div>
+
+                        <!-- Unified Practice Selector (Vinyasa Flow + Pranayama Practices) -->
+                        <div class="scenePanel">
+                            <div class="practiceGroupLabel">Vinyasa & Rhythm Flow</div>
+                            <div class="sceneGrid">
+                                <button id="sceneBtn_FV" class="sceneButton active" onclick="selectScene('FV')">
+                                    <span>FV</span>
+                                    <span class="sceneSub" id="sceneSub_FV">8B Flow</span>
+                                </button>
+                                <button id="sceneBtn_NV" class="sceneButton" onclick="selectScene('NV')">
+                                    <span>NV</span>
+                                    <span class="sceneSub" id="sceneSub_NV">16B Flow</span>
+                                </button>
+                                <button id="sceneBtn_BOX" class="sceneButton" onclick="selectScene('BOX')">
+                                    <span>BOX</span>
+                                    <span class="sceneSub" id="sceneSub_BOX">Box Breath</span>
+                                </button>
+                                <button id="sceneBtn_RELAX" class="sceneButton" onclick="selectScene('RELAX')">
+                                    <span>RELAX</span>
+                                    <span class="sceneSub" id="sceneSub_RELAX">Stillness</span>
+                                </button>
+                            </div>
+
+                            <div class="practiceGroupLabel" style="margin-top: 10px;">Pranayama Sanctuary (Soundscape
+                                Only • Sequencer Off)</div>
+                            <div class="pranayamaSceneGrid">
+                                <button id="sceneBtn_NADI" class="sceneButton pranayamaBtn"
+                                    onclick="selectScene('NADI')">
+                                    <span>☯️ IDA • PINGALA</span>
+                                    <span class="sceneSub" id="sceneSub_NADI">1:2 Alternate Nostril</span>
+                                </button>
+                                <button id="sceneBtn_KUMBHAKA" class="sceneButton pranayamaBtn"
+                                    onclick="selectScene('KUMBHAKA')">
+                                    <span>🕉️ KUMBHAKA</span>
+                                    <span class="sceneSub" id="sceneSub_KUMBHAKA">2:3 Ratio Holds</span>
+                                </button>
+                            </div>
+
+                            <!-- Inline Question Prompt when trying to switch away from an active Breathing Practice -->
+                            <div id="practiceEndPrompt">
+                                <div class="practicePromptTitle" id="practicePromptTitle">Do you want to end this
+                                    practice?</div>
+                                <div class="practicePromptSub" id="practicePromptSub"></div>
+                                <div class="practicePromptActions" id="practicePromptActions"></div>
+                            </div>
+
+                            <div class="sceneActionRow">
+                                <button id="saveSceneButton" class="saveSceneBtn" onclick="saveCurrentScene()">
+                                    Save Mix to FV
+                                </button>
+                                <button id="resetSceneButton" class="resetSceneBtn"
+                                    onclick="resetCurrentSceneToDefault()" title="Reset active practice mix to default">
+                                    Reset
+                                </button>
+                            </div>
+                            <div id="sceneStatusText">Master Groove locks Kick, Clack & Perc together.</div>
+                        </div>
+
+                        <!-- Unified Breath Pacer & Practice Settings + Breath Synth Sound Strip -->
+                        <div class="sectionPanel">
+                            <h3>Breath Pacer</h3>
+
+                            <!-- Contextual Box Breathing Pace Selector (Visible ONLY when BOX is selected) -->
+                            <div id="boxControlPanel">
+                                <div class="pranayamaHeaderRow">
+                                    <span class="pranayamaTitle">⏹️ Box Breath</span>
+                                    <span class="pranayamaRoundBadge" id="boxStatusBadge">Beat-Synced</span>
+                                </div>
+                                <div class="pranayamaField">
+                                    <label for="boxPhaseBeatsSelect">Phase Duration</label>
+                                    <select id="boxPhaseBeatsSelect" onchange="updateBoxPhaseBeats(this.value)">
+                                        <option value="16Box">4 Beats (~3.6s)</option>
+                                        <option value="32Box">8 Beats (~7.3s)</option>
+                                        <option value="64Box">16 Beats (~14.5s)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Contextual Ida • Pingala (1:2 Alternate Nostril) Controls (Visible ONLY when IDA • PINGALA is selected) -->
+                            <div id="nadiControlPanel">
+                                <div class="pranayamaHeaderRow">
+                                    <span class="pranayamaTitle">☯️ Ida • Pingala</span>
+                                    <span class="pranayamaRoundBadge" id="nadiStatusBadge">1:2 Ratio</span>
+                                </div>
+                                <div class="pranayamaField">
+                                    <label for="nadiInhaleSecSelect">Breath Pace (Auto Left ↔ Right)</label>
+                                    <select id="nadiInhaleSecSelect" onchange="updateNadiSettings()">
+                                        <option value="4">4s In / 8s Out (Gentle)</option>
+                                        <option value="6" selected>6s In / 12s Out (Balanced)</option>
+                                        <option value="8">8s In / 16s Out (Deep)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Contextual Kumbhaka Pranayama (2:3 Ratio Holds) Controls (Visible ONLY when KUMBHAKA is selected) -->
+                            <div id="pranayamaControlPanel">
+                                <div class="pranayamaHeaderRow">
+                                    <span class="pranayamaTitle">🕉️ Kumbhaka (2:3)</span>
+                                    <span class="pranayamaRoundBadge" id="kumbhakaStatusBadge">Connect</span>
+                                </div>
+                                <div class="pranayamaGrid">
+                                    <div class="pranayamaField">
+                                        <label for="kumbhakaBreathSecSelect">Breath</label>
+                                        <select id="kumbhakaBreathSecSelect" onchange="updateKumbhakaSettings()">
+                                            <option value="6">6s In / 6s Out</option>
+                                            <option value="8" selected>8s In / 8s Out</option>
+                                            <option value="10">10s In / 10s Out</option>
+                                        </select>
+                                    </div>
+                                    <div class="pranayamaField">
+                                        <label for="kumbhakaHoldRatioSelect">Holds (Out / In)</label>
+                                        <select id="kumbhakaHoldRatioSelect" onchange="updateKumbhakaSettings()">
+                                            <option value="6">6s / 9s (Gentle)</option>
+                                            <option value="8">8s / 12s (Foundation)</option>
+                                            <option value="10" selected>10s / 15s (Balanced)</option>
+                                            <option value="12">12s / 18s (Steady)</option>
+                                            <option value="16">16s / 24s (Deep)</option>
+                                            <option value="20">20s / 30s (Advanced)</option>
+                                            <option value="30">30s / 45s (Yogi)</option>
+                                        </select>
+                                    </div>
+                                    <div class="pranayamaField">
+                                        <label for="kumbhakaRoundsSelect">Rounds</label>
+                                        <select id="kumbhakaRoundsSelect" onchange="updateKumbhakaSettings()">
+                                            <option value="2">2 Rounds</option>
+                                            <option value="3" selected>3 Rounds</option>
+                                            <option value="4">4 Rounds</option>
+                                            <option value="5">5 Rounds</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pranayamaActionRow">
+                                    <button type="button" id="kumbhakaStartNowBtn" class="connect-pulse"
+                                        onclick="triggerKumbhakaStartNow()">
+                                        ▶ Start Round 1 (Next Inhale)
+                                    </button>
+                                    <button type="button" id="kumbhakaSkipPhaseBtn" onclick="resetKumbhakaToConnect()"
+                                        title="Return to free Connect breathing">
+                                        ↺ Connect
+                                    </button>
+                                </div>
+                                <div class="pranayamaSequenceHint" id="kumbhakaSequenceHint">
+                                    2× Breath → 3× Empty Hold (10s) → 3× Full Hold (15s) → 5× Exhales
+                                </div>
+                            </div>
+
+                            <div class="boxContainer">
+                                <div id="breathQueuedBanner"></div>
+                                <div id="nadiNostrilBar">
+                                    <span class="nostrilPill" id="nostrilPillLeft">◀ Left</span>
+                                    <span class="nostrilPill" id="nostrilPillRight">Right ▶</span>
+                                </div>
+                                <div id="animatedBox"></div>
+                                <span id="breathPhaseLabel">READY</span>
+                                <div id="breathSubLabel"></div>
+                                <div id="breathCountdownBadge"></div>
+                            </div>
+
+                            <div id="breathTrackContainer"></div>
+                        </div>
+
+                        <div class="nextSegmentRow">
+                            <button type="button" class="nextSegmentBtn" onclick="goToSegment(2)">
+                                Next Section: 2. Class Flow & Rhythm ▾
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Master Dub Echo & Space Bus (Lab Only) -->
+                <div class="sectionPanel lab-only" id="masterBusPanel">
+                    <h3>Master Echo (Delay) & Space (Reverb)</h3>
+                    <div class="fxRow">
+                        <label>Echo Rate</label>
+                        <select id="masterDelayDivision" onchange="updateMasterDelayRate(this.value, true)">
+                            <option value="dotted1/8" selected>Dotted 1/8 (Dub)</option>
+                            <option value="1/8">Straight 1/8 (Upbeat)</option>
+                            <option value="1/16">1/16 (Slapback)</option>
+                            <option value="triplet">1/8 Triplet (Swing)</option>
+                        </select>
+                    </div>
+                    <div class="sliderRow">
+                        <label>Repeats</label>
+                        <input type="range" id="masterDelayFeedback" min="0" max="85" value="35"
+                            oninput="updateMasterFeedback(this.value, true)">
+                    </div>
+                    <div class="fxRow" style="margin-top: 10px; padding-top: 8px; border-top: 1px dotted #eee;">
+                        <label>Space Size</label>
+                        <select id="masterReverbSize" onchange="updateMasterReverbSize(this.value, true)">
+                            <option value="studio">Warm Studio (1.6s)</option>
+                            <option value="hall" selected>Deep Hall (2.8s)</option>
+                            <option value="temple">Dub Temple (4.4s)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="workspaceColRight">
+                <!-- SEGMENT 2: CLASS FLOW CHAIN & RHYTHM -->
+                <div class="practiceSegment" id="practiceSegment_2">
+                    <div class="segmentHeaderBar" onclick="togglePracticeSegment(2)">
+                        <span class="segmentHeaderTitle">
+                            <span class="segmentStepBadge">2</span>
+                            <span id="rhythmSectionTitle">Class Flow & Rhythm</span>
+                        </span>
+                        <span class="segmentToggleIndicator" id="segIndicator_2">Hide ▴</span>
+                    </div>
+
+                    <div class="segmentBody">
+                        <div class="sectionPanel">
+                            <div id="sequencerPausedBanner" class="sequencerPausedBanner">
+                                ⏸ Sequencer paused during Pranayama — Breath Synth, Binaural Drone & Nature stems remain
+                                active.
+                            </div>
+
+                            <!-- Dedicated Mount for Class Flow Chain (Stages A–H) -->
+                            <div id="flowChainMount" style="margin-bottom: 14px;"></div>
+
+                            <div id="sequencerBodyWrap">
+                                <!-- Paired Master Groove Selector -->
+                                <div class="masterGrooveBar">
+                                    <div class="masterGrooveHeader">
+                                        <label for="masterGrooveSelect">Master Groove (Global Pairing)</label>
+                                        <button type="button" class="copyGrooveBtn"
+                                            onclick="exportCurrentGrooveToClipboard()"
+                                            title="Copy current Kick, Clack & Perc 64-step pattern to clipboard">
+                                            📋 Copy Beat Code
+                                        </button>
+                                    </div>
+                                    <select id="masterGrooveSelect" onchange="changeMasterGroove(this.value, true)">
+                                        <option value="heartbeat_nod">1. Heartbeat & Nod (16th Lub-Dub + Half-Time Rim)
+                                        </option>
+                                        <option value="jocke_break">2. Jocke Breakbeat (Boom..Clack..Wait..Boom-Clack)
+                                        </option>
+                                        <option value="reggae_onedrop">3. Reggae One-Drop Dub (One-Drop + Upbeat Skank)
+                                        </option>
+                                        <option value="dub_stepper">4. Dub Stepper (Syncopated Pulse + Clave)</option>
+                                        <option value="deep_meditative">5. Shamanic Pulse (Monotonic Trance)</option>
+                                    </select>
+                                </div>
+
+                                <!-- Lab Sequencer Chain & Stage Pattern Editor Bar -->
+                                <div class="labSeqToolbar lab-only" id="labSequencerToolbar">
+                                    <div class="labSeqToolbarTop">
+                                        <button type="button" id="labChainToggleBtn" class="labChainToggleBtn active"
+                                            onclick="toggleFlowChainFromSequencer()"
+                                            title="Pause Chain to freeze on the current stage while editing steps, then turn Chain ON to continue">
+                                            ⛓ Chain: ON
+                                        </button>
+                                        <span class="labStageStatusLabel" id="labStageStatusLabel">
+                                            Editing: Stage A
+                                        </span>
+                                    </div>
+
+                                    <div class="labStagePillRow" id="labStagePillRow"
+                                        title="Tap any stage (A–H) to audition & edit its 64-step pattern">
+                                        <button type="button" class="labStagePill active" id="labStagePill_A"
+                                            onclick="selectChainStageForEdit('A')">A</button>
+                                        <button type="button" class="labStagePill" id="labStagePill_B"
+                                            onclick="selectChainStageForEdit('B')">B</button>
+                                        <button type="button" class="labStagePill" id="labStagePill_C"
+                                            onclick="selectChainStageForEdit('C')">C</button>
+                                        <button type="button" class="labStagePill" id="labStagePill_D"
+                                            onclick="selectChainStageForEdit('D')">D</button>
+                                        <button type="button" class="labStagePill" id="labStagePill_E"
+                                            onclick="selectChainStageForEdit('E')">E</button>
+                                        <button type="button" class="labStagePill" id="labStagePill_F"
+                                            onclick="selectChainStageForEdit('F')">F</button>
+                                        <button type="button" class="labStagePill" id="labStagePill_G"
+                                            onclick="selectChainStageForEdit('G')">G</button>
+                                        <button type="button" class="labStagePill" id="labStagePill_H"
+                                            onclick="selectChainStageForEdit('H')">H</button>
+                                    </div>
+
+                                    <div class="labSeqActionRow">
+                                        <button type="button" class="labSeqMiniBtn apply-all"
+                                            onclick="copyActiveStagePatternsToAllStages()"
+                                            title="Copy this stage's Kick, Clack & Perc pattern across all stages (A–H) in this performance">
+                                            ⇉ Apply to All Stages
+                                        </button>
+                                        <button type="button" class="labSeqMiniBtn"
+                                            onclick="resetActiveStagePatternsToPreset()"
+                                            title="Clear custom step edits on this stage only and restore its preset groove">
+                                            ↺ Stage Default
+                                        </button>
+                                        <button type="button" id="labSaveSceneBtn" class="labSeqMiniBtn save-btn"
+                                            onclick="saveCurrentScene()"
+                                            title="Save current performance mix & stage patterns">
+                                            💾 Save Mix
+                                        </button>
+                                        <button type="button" class="labSeqMiniBtn reset-btn"
+                                            onclick="resetCurrentSceneToDefault()" title="Restore all factory settings">
+                                            Reset All
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="sequencerContainer"></div>
+                            </div>
+                        </div>
+
+                        <div class="nextSegmentRow">
+                            <button type="button" class="nextSegmentBtn" onclick="goToSegment(3)">
+                                Next Section: 3. Harmonies & Nature ▾
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEGMENT 3: HARMONIES, BINAURAL DRONE & NATURE -->
+                <div class="practiceSegment" id="practiceSegment_3">
+                    <div class="segmentHeaderBar" onclick="togglePracticeSegment(3)">
+                        <span class="segmentHeaderTitle">
+                            <span class="segmentStepBadge">3</span>
+                            <span>Harmonies & Nature</span>
+                        </span>
+                        <span class="segmentToggleIndicator" id="segIndicator_3">Hide ▴</span>
+                    </div>
+
+                    <div class="segmentBody">
+                        <div class="sectionPanel">
+                            <div class="sectionHeaderRow">
+                                <h3>Binaural Drone & Nature</h3>
+                                <button id="harmonySyncBadge" class="harmonySyncBadge" onclick="copyHarmoniesFromFV()"
+                                    title="Copy FV Harmony settings into this scene">
+                                    🔗 Linked to FV
+                                </button>
+                            </div>
+                            <div id="ambientTrackContainer"></div>
+                        </div>
+
+                        <div class="nextSegmentRow">
+                            <button type="button" class="nextSegmentBtn" onclick="goToSegment(1)">
+                                ↑ Back to Top: 1. Practice & Breath
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="notifications.js"></script>
+    <script src="js/NoSleep.min.js"></script>
+    <script src="looper.4.5.7.js?v=4.5.7.13"></script>
+    <script>
+        // Fallback guard in case a browser or SW served an older cached looper.4.5.7.js
+        if (typeof window.startInteractiveTour !== 'function') {
+            (function () {
+                const FALLBACK_STEPS = [
+                    { targetSel: '#playStopButton', secondTargetSel: '.bpmBarPanel', segmentNum: 1, title: '1. Play & Tempo Control', desc: 'Tap Play to start the audio engine (with a live session timer). Adjust Tempo (60–72 BPM) anytime with zero pitch shift.' },
+                    { targetSel: '.scenePanel', segmentNum: 1, title: '2. Vinyasa & Pranayama Practices', desc: 'Switch between Flow scenes (FV, NV, BOX, RELAX) and Pranayama Sanctuary (Ida • Pingala, Kumbhaka). Changes wait smoothly for your current breath cycle to finish.' },
+                    { targetSel: '.boxContainer', segmentNum: 1, title: '3. Visual Breath Pacer', desc: 'Follow the expanding and contracting square to pace your breath. In Pranayama practices, a live countdown appears inside the box.' },
+                    { targetSel: '#flowChainMount', segmentNum: 2, title: '4. Class Flow Chain (Stages A–H)', desc: 'Automatically evolves your class through Stages A–H, smoothly gliding the drone harmonic root and shifting rhythm feel after a set number of loops. Tap any stage to jump directly.' },
+                    { targetSel: '.masterGrooveBar', secondTargetSel: '#sequencerContainer > .trackControl:first-child', segmentNum: 2, title: '5. Master Groove & Rhythm Mixer', desc: 'Pick a Master Groove, mute/unmute tracks, drag volume sliders (double-tap any slider or label to reset to preset), or tap "Sends ▾" to adjust Echo & Space.' },
+                    { targetSel: '#practiceSegment_3 .sectionHeaderRow', secondTargetSel: '#ambientTrackContainer > .trackControl:first-child', segmentNum: 3, title: '6. Binaural Drone & Nature', desc: 'Shape the harmonic foundation with the Binaural & Harmonic Drone (brainwave entrainment & warm root frequencies) alongside seamless nature textures like Rain, Ocean, and Fire.' },
+                    { targetSel: '.modeSwitcherCard', segmentNum: 1, title: '7. Practice, Lab & Mat Remote', desc: 'Stay in Practice for a clean teaching view, switch to Lab to customize 64-step patterns & drone frequencies, or tap "📡 Remote" to control your laptop from your phone on the mat.' }
+                ];
+                let stepIdx = -1;
+                function pos() {
+                    if (stepIdx < 0 || stepIdx >= FALLBACK_STEPS.length) return;
+                    const s = FALLBACK_STEPS[stepIdx];
+                    const overlay = document.getElementById('tourOverlay');
+                    const spotlight = document.getElementById('tourSpotlight');
+                    const card = document.getElementById('tourCard');
+                    const el = document.querySelector(s.targetSel);
+                    if (!overlay || !spotlight || !card || !el || !overlay.classList.contains('visible')) return;
+                    const r1 = el.getBoundingClientRect();
+                    let top = r1.top, left = r1.left, right = r1.right, bottom = r1.bottom;
+                    if (s.secondTargetSel) {
+                        const el2 = document.querySelector(s.secondTargetSel);
+                        if (el2 && el2.offsetParent !== null) {
+                            const r2 = el2.getBoundingClientRect();
+                            top = Math.min(top, r2.top); left = Math.min(left, r2.left);
+                            right = Math.max(right, r2.right); bottom = Math.max(bottom, r2.bottom);
+                        }
+                    }
+                    const pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+                    const spotLeft = Math.max(6, left - pad);
+                    const spotWidth = Math.min(vw - 12, (right - left) + pad * 2);
+                    const spotTop = Math.max(6, Math.min(vh - 80, top - pad));
+                    const spotHeight = Math.min(Math.max(110, vh * 0.52), Math.max(44, (bottom - top) + pad * 2));
+                    spotlight.style.left = Math.round(spotLeft) + 'px';
+                    spotlight.style.top = Math.round(spotTop) + 'px';
+                    spotlight.style.width = Math.round(spotWidth) + 'px';
+                    spotlight.style.height = Math.round(spotHeight) + 'px';
+                    const cardH = card.getBoundingClientRect().height || 156;
+                    const spotBottom = spotTop + spotHeight;
+                    card.style.top = Math.round((vh - spotBottom >= cardH + 20 || spotTop < cardH + 20) ? Math.min(vh - cardH - 12, spotBottom + 12) : Math.max(12, spotTop - cardH - 12)) + 'px';
+                }
+                function render() {
+                    const s = FALLBACK_STEPS[stepIdx];
+                    if (!s) return;
+                    if (window.isLabMode && typeof window.setUIMode === 'function') window.setUIMode('practice');
+                    const badgeEl = document.getElementById('tourStepBadge');
+                    const titleEl = document.getElementById('tourCardTitle');
+                    const descEl = document.getElementById('tourCardDesc');
+                    const prevBtn = document.getElementById('tourPrevBtn');
+                    const nextBtn = document.getElementById('tourNextBtn');
+                    if (badgeEl) badgeEl.textContent = 'Step ' + (stepIdx + 1) + ' of ' + FALLBACK_STEPS.length;
+                    if (titleEl) titleEl.textContent = s.title;
+                    if (descEl) descEl.textContent = s.desc;
+                    if (prevBtn) prevBtn.style.visibility = stepIdx === 0 ? 'hidden' : 'visible';
+                    if (nextBtn) nextBtn.textContent = stepIdx === FALLBACK_STEPS.length - 1 ? 'Start Practicing ✓' : 'Next →';
+                    const el = document.querySelector(s.targetSel);
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    pos();
+                    setTimeout(pos, 280);
+                }
+                window.startInteractiveTour = function (idx) {
+                    stepIdx = Math.max(0, Math.min(FALLBACK_STEPS.length - 1, idx || 0));
+                    const overlay = document.getElementById('tourOverlay');
+                    if (overlay) overlay.classList.add('visible');
+                    render();
+                };
+                window.stepInteractiveTour = function (delta) {
+                    const next = stepIdx + delta;
+                    if (next >= FALLBACK_STEPS.length) { window.closeInteractiveTour(); return; }
+                    if (next < 0) return;
+                    stepIdx = next;
+                    render();
+                };
+                window.closeInteractiveTour = function (evt) {
+                    if (evt && evt.target && evt.target.id && evt.target.id !== 'tourOverlay') return;
+                    stepIdx = -1;
+                    const overlay = document.getElementById('tourOverlay');
+                    if (overlay) overlay.classList.remove('visible');
+                    try { localStorage.setItem('fv_tour_v456_done', '1'); } catch (e) { }
+                };
+            })();
+        }
+    </script>
+
+</body>
+
+</html>

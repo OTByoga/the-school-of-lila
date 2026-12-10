@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile &amp; Support — The School of Lila</title>
+    <meta
+      name="description"
+      content="Member account, lifetime digital cap progress, ongoing Student Training access, Stripe billing controls, and Mysore alignment sketches."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./profile.css" />
+    <script src="/core/lila-nav.js" defer></script>
+  </head>
+  <body>
+    <lila-header active="profile">
+      <button id="headerSignOutBtn" slot="actions" type="button" class="btn-ghost" hidden>
+        Sign out
+      </button>
+    </lila-header>
+
+    <main class="page-shell">
+      <div id="bannerSlot" class="banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- Loading State -->
+      <section id="loadingView" class="surface loading-panel" aria-label="Loading account">
+        <p class="muted">Checking your Shala account…</p>
+      </section>
+
+      <!-- Signed-Out View (Google + Passwordless Email Link — No Anonymous Guests) -->
+      <section id="authView" class="auth-layout" hidden>
+        <div class="auth-copy">
+          <p class="kicker">Fullvinyasa Member Space</p>
+          <h1 class="display-title">Sign in to your Shala account</h1>
+          <p class="lead">
+            Sign in once so your monthly support is always credited toward your €1,500 lifetime
+            digital cap, ongoing Student Training stays linked to your profile, and Mysore alignment
+            sketches from The Shala remain in your personal archive.
+          </p>
+          <p class="quiet-note">
+            Inhale, Exhale, Move; everything else is secondary.
+          </p>
+        </div>
+
+        <div class="surface auth-card">
+          <h2 class="section-heading">Continue to your profile</h2>
+          <p class="subcopy">
+            Use Google or receive a one-time passwordless sign-in link by email.
+          </p>
+
+          <button id="googleSignInBtn" type="button" class="btn-primary btn-full">
+            Continue with Google
+          </button>
+
+          <div class="divider-line">
+            <span>or sign in with email</span>
+          </div>
+
+          <form id="magicLinkForm" class="stack-sm" novalidate>
+            <label for="magicEmailInput" class="field-label">Email address</label>
+            <input
+              id="magicEmailInput"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="text-input"
+              required
+            />
+            <button id="magicLinkBtn" type="submit" class="btn-secondary btn-full">
+              Email me a sign-in link
+            </button>
+          </form>
+
+          <form id="completeLinkForm" class="stack-sm" hidden novalidate>
+            <p class="subcopy">
+              Confirm the email address you requested your sign-in link with to finish signing in.
+            </p>
+            <label for="completeEmailInput" class="field-label">Your email address</label>
+            <input
+              id="completeEmailInput"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="text-input"
+              required
+            />
+            <button id="completeLinkBtn" type="submit" class="btn-primary btn-full">
+              Complete sign-in
+            </button>
+          </form>
+
+          <p id="authFeedback" class="feedback-text" role="status" aria-live="polite" hidden></p>
+        </div>
+      </section>
+
+      <!-- Signed-In Profile View -->
+      <section id="profileView" class="profile-layout" hidden>
+        <!-- Member Identity Bar -->
+        <div class="identity-row">
+          <div class="identity-left">
+            <div id="avatarFrame" class="avatar-frame" aria-hidden="true"></div>
+            <div class="identity-text">
+              <div class="member-name-row">
+                <h1 id="memberName" class="member-name">Practitioner</h1>
+                <span id="memberStandingSlot" class="member-standing-slot" hidden></span>
+                <button id="editNameBtn" type="button" class="btn-inline-link" aria-label="Edit display name">
+                  Edit
+                </button>
+              </div>
+              <form id="editNameForm" class="edit-name-form" hidden novalidate>
+                <label for="editNameInput" class="sr-only">Display name</label>
+                <input
+                  id="editNameInput"
+                  type="text"
+                  maxlength="60"
+                  autocomplete="name"
+                  placeholder="Your display name"
+                  class="text-input edit-name-input"
+                  required
+                />
+                <button id="saveNameBtn" type="submit" class="btn-primary edit-name-save">Save</button>
+                <button id="cancelNameBtn" type="button" class="btn-ghost edit-name-cancel">Cancel</button>
+              </form>
+              <p id="editNameFeedback" class="feedback-text" role="status" aria-live="polite" hidden></p>
+              <p id="memberMeta" class="meta-line"></p>
+            </div>
+          </div>
+          <div class="identity-actions">
+            <button id="syncBillingBtn" type="button" class="btn-secondary">
+              Sync Stripe status
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary 2-Column Workspace -->
+        <div class="two-col">
+          <!-- Left Column: Practice Diary, Equity Ledger & Billing -->
+          <div class="col-main">
+            <!-- Practice Diary (#justdidit) -->
+            <section class="surface section-card" aria-labelledby="diaryTitle">
+              <div class="section-top">
+                <div>
+                  <p class="kicker">Practice Diary · #justdidit</p>
+                  <h2 id="diaryTitle" class="section-heading">Your practice rhythm</h2>
+                </div>
+                <div class="goal-picker-wrap">
+                  <span class="goal-picker-label" id="weeklyGoalLabel">Weekly target</span>
+                  <div
+                    id="weeklyGoalGroup"
+                    class="goal-picker"
+                    role="radiogroup"
+                    aria-labelledby="weeklyGoalLabel"
+                  >
+                    <button type="button" class="goal-btn" role="radio" data-goal="3" aria-checked="false">3</button>
+                    <button type="button" class="goal-btn" role="radio" data-goal="4" aria-checked="false">4</button>
+                    <button type="button" class="goal-btn" role="radio" data-goal="5" aria-checked="true">5</button>
+                    <button type="button" class="goal-btn" role="radio" data-goal="6" aria-checked="false">6</button>
+                    <button type="button" class="goal-btn" role="radio" data-goal="7" aria-checked="false">7</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 1-Tap Check-In Bar & Optional Reflection Note -->
+              <div class="diary-checkin-box">
+                <div class="diary-checkin-row">
+                  <button id="diaryCheckInBtn" type="button" class="btn-primary diary-checkin-btn">
+                    Just Did It Today
+                  </button>
+                  <form id="diaryNoteForm" class="diary-note-form" novalidate>
+                    <label for="diaryNoteInput" class="sr-only">Optional practice reflection note</label>
+                    <input
+                      id="diaryNoteInput"
+                      type="text"
+                      maxlength="400"
+                      placeholder="Optional note: how did the practice feel?"
+                      class="text-input diary-note-input"
+                    />
+                    <button id="diarySaveNoteBtn" type="submit" class="btn-secondary diary-note-save">
+                      Save note
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Expandable Optional Training Diary Details Toggle -->
+                <div class="diary-details-bar">
+                  <button
+                    id="diaryToggleDetailsBtn"
+                    type="button"
+                    class="btn-inline-toggle"
+                    aria-expanded="false"
+                    aria-controls="diaryDetailsPanel"
+                  >
+                    + Add practice details (optional)
+                  </button>
+                  <span id="diaryDetailsHint" class="meta-line">Time, duration, sleep, stress, focus</span>
+                </div>
+
+                <!-- Expandable Training Diary Details Drawer (Today or Any Past Day) -->
+                <div id="diaryDetailsPanel" class="diary-details-panel" hidden>
+                  <div class="diary-details-head">
+                    <div>
+                      <p class="diary-details-title" id="diaryEditorDateTitle">Today’s practice details</p>
+                      <p class="meta-line">Everything here is optional—tap any option again to clear it.</p>
+                    </div>
+                    <div class="diary-details-head-actions">
+                      <button id="diaryBackToTodayBtn" type="button" class="btn-inline-link" hidden>
+                        Back to today
+                      </button>
+                      <label for="diaryDatePicker" class="sr-only">Choose practice date</label>
+                      <input id="diaryDatePicker" type="date" class="text-input diary-date-picker" />
+                    </div>
+                  </div>
+
+                  <form id="diaryDetailsForm" class="diary-details-form" novalidate>
+                    <!-- Session Context: Time & Duration -->
+                    <div class="diary-field-grid">
+                      <div class="diary-field">
+                        <label for="diaryTimeInput" class="field-label">Practice time</label>
+                        <div class="diary-time-row">
+                          <input id="diaryTimeInput" type="time" class="text-input diary-time-input" />
+                          <button id="diaryTimeNowBtn" type="button" class="btn-secondary diary-time-now">
+                            Now
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="diary-field">
+                        <span class="field-label" id="diaryDurationLabel">Duration</span>
+                        <div
+                          id="diaryDurationGroup"
+                          class="chip-group"
+                          role="group"
+                          aria-labelledby="diaryDurationLabel"
+                        >
+                          <button type="button" class="chip-btn" data-duration="15" aria-pressed="false">15m</button>
+                          <button type="button" class="chip-btn" data-duration="30" aria-pressed="false">30m</button>
+                          <button type="button" class="chip-btn" data-duration="45" aria-pressed="false">45m</button>
+                          <button type="button" class="chip-btn" data-duration="60" aria-pressed="false">60m</button>
+                          <button type="button" class="chip-btn" data-duration="90" aria-pressed="false">90m</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Practice Method -->
+                    <div class="diary-field">
+                      <span class="field-label" id="diaryMethodLabel">Method</span>
+                      <div
+                        id="diaryMethodGroup"
+                        class="chip-group"
+                        role="group"
+                        aria-labelledby="diaryMethodLabel"
+                      >
+                        <button type="button" class="chip-btn" data-method="Fullvinyasa" aria-pressed="false">Fullvinyasa</button>
+                        <button type="button" class="chip-btn" data-method="Halfvinyasa" aria-pressed="false">Halfvinyasa</button>
+                        <button type="button" class="chip-btn" data-method="Nullvinyasa" aria-pressed="false">Nullvinyasa</button>
+                        <button type="button" class="chip-btn" data-method="Mysore" aria-pressed="false">Mysore</button>
+                        <button type="button" class="chip-btn" data-method="Pranayama" aria-pressed="false">Pranayama</button>
+                      </div>
+                    </div>
+
+                    <!-- Subjective 1–5 Scales -->
+                    <div class="diary-scales-grid">
+                      <div class="diary-scale-row" data-scale-key="sleep">
+                        <div class="diary-scale-head">
+                          <span class="field-label">Woke up rested</span>
+                          <span class="diary-scale-anchors">1 Tired · 5 Rested</span>
+                        </div>
+                        <div class="scale-group" role="group" aria-label="Woke up rested (1 to 5)">
+                          <button type="button" class="scale-btn" data-val="1" aria-pressed="false">1</button>
+                          <button type="button" class="scale-btn" data-val="2" aria-pressed="false">2</button>
+                          <button type="button" class="scale-btn" data-val="3" aria-pressed="false">3</button>
+                          <button type="button" class="scale-btn" data-val="4" aria-pressed="false">4</button>
+                          <button type="button" class="scale-btn" data-val="5" aria-pressed="false">5</button>
+                        </div>
+                      </div>
+
+                      <div class="diary-scale-row" data-scale-key="stress">
+                        <div class="diary-scale-head">
+                          <span class="field-label">Stress level</span>
+                          <span class="diary-scale-anchors">1 Calm · 5 High</span>
+                        </div>
+                        <div class="scale-group" role="group" aria-label="Stress level (1 to 5)">
+                          <button type="button" class="scale-btn" data-val="1" aria-pressed="false">1</button>
+                          <button type="button" class="scale-btn" data-val="2" aria-pressed="false">2</button>
+                          <button type="button" class="scale-btn" data-val="3" aria-pressed="false">3</button>
+                          <button type="button" class="scale-btn" data-val="4" aria-pressed="false">4</button>
+                          <button type="button" class="scale-btn" data-val="5" aria-pressed="false">5</button>
+                        </div>
+                      </div>
+
+                      <div class="diary-scale-row" data-scale-key="focus">
+                        <div class="diary-scale-head">
+                          <span class="field-label">Focus during practice</span>
+                          <span class="diary-scale-anchors">1 Scattered · 5 Steady</span>
+                        </div>
+                        <div class="scale-group" role="group" aria-label="Focus during practice (1 to 5)">
+                          <button type="button" class="scale-btn" data-val="1" aria-pressed="false">1</button>
+                          <button type="button" class="scale-btn" data-val="2" aria-pressed="false">2</button>
+                          <button type="button" class="scale-btn" data-val="3" aria-pressed="false">3</button>
+                          <button type="button" class="scale-btn" data-val="4" aria-pressed="false">4</button>
+                          <button type="button" class="scale-btn" data-val="5" aria-pressed="false">5</button>
+                        </div>
+                      </div>
+
+                      <div class="diary-scale-row" data-scale-key="feelingAfter">
+                        <div class="diary-scale-head">
+                          <span class="field-label">After practice</span>
+                          <span class="diary-scale-anchors">1 Heavy · 5 Clear</span>
+                        </div>
+                        <div class="scale-group" role="group" aria-label="Feeling after practice (1 to 5)">
+                          <button type="button" class="scale-btn" data-val="1" aria-pressed="false">1</button>
+                          <button type="button" class="scale-btn" data-val="2" aria-pressed="false">2</button>
+                          <button type="button" class="scale-btn" data-val="3" aria-pressed="false">3</button>
+                          <button type="button" class="scale-btn" data-val="4" aria-pressed="false">4</button>
+                          <button type="button" class="scale-btn" data-val="5" aria-pressed="false">5</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Note field inside drawer (especially useful when editing a past day) -->
+                    <div class="diary-field">
+                      <label for="diaryDetailNoteInput" class="field-label">Reflection note</label>
+                      <input
+                        id="diaryDetailNoteInput"
+                        type="text"
+                        maxlength="400"
+                        placeholder="Optional note for this session…"
+                        class="text-input"
+                      />
+                    </div>
+
+                    <div class="action-row">
+                      <button id="diarySaveDetailsBtn" type="submit" class="btn-primary">
+                        Save details
+                      </button>
+                      <button id="diaryCloseDetailsBtn" type="button" class="btn-ghost">
+                        Close
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <p id="diaryFeedback" class="feedback-text" role="status" aria-live="polite" hidden></p>
+              </div>
+
+              <!-- Current Week Rhythm Bar (Mon-Sun) -->
+              <div class="week-rhythm-block">
+                <div class="week-rhythm-head">
+                  <span class="week-rhythm-label">This week (Mon–Sun)</span>
+                  <span class="week-rhythm-hint">Tap any past day or today to log or undo</span>
+                </div>
+                <div id="weekRhythmBar" class="week-rhythm-bar" role="group" aria-label="This week practice days"></div>
+              </div>
+
+              <!-- 4-Card Metric Strip -->
+              <dl class="metrics-strip">
+                <div class="metric-cell">
+                  <dt>Active streak</dt>
+                  <dd id="diaryStreakValue" class="mono">0 days</dd>
+                </div>
+                <div class="metric-cell">
+                  <dt>7-day velocity</dt>
+                  <dd>
+                    <span id="diaryVelocityValue" class="mono">0</span>
+                    <span id="diaryVelocityDelta" class="metric-sub"></span>
+                  </dd>
+                </div>
+                <div class="metric-cell">
+                  <dt>This month</dt>
+                  <dd>
+                    <span id="diaryMonthValue" class="mono">0</span>
+                    <span id="diaryMonthLabel" class="metric-sub"></span>
+                  </dd>
+                </div>
+                <div class="metric-cell">
+                  <dt>Weekly pace</dt>
+                  <dd>
+                    <span id="diaryPaceValue" class="mono">0/5</span>
+                    <span id="diaryPaceStatus" class="metric-sub"></span>
+                  </dd>
+                </div>
+              </dl>
+
+              <!-- Quiet 30-Day Personal Patterns (shown only when detailed entries exist) -->
+              <p id="diaryPatternsLine" class="diary-patterns-line mono" hidden></p>
+
+              <!-- Practice History List -->
+              <div class="diary-history-block">
+                <div class="diary-history-head">
+                  <h3 class="mini-heading">Practice history</h3>
+                  <span id="diaryTotalCount" class="meta-line mono">0 logged</span>
+                </div>
+                <ul id="diaryHistoryList" class="diary-history-list" aria-live="polite">
+                  <li class="diary-empty muted">Loading your practice diary…</li>
+                </ul>
+                <button id="diaryShowAllBtn" type="button" class="btn-ghost diary-show-all" hidden>
+                  Show all sessions
+                </button>
+              </div>
+
+              <!-- One-Time Legacy YouTube #justdidit History Claim -->
+              <div id="legacyClaimedNotice" class="legacy-claimed-notice" hidden></div>
+              <details id="legacyImportDetails" class="disclosure disclosure-inline">
+                <summary class="disclosure-summary">
+                  Practiced with us on YouTube? Import your #justdidit history
+                </summary>
+                <div class="disclosure-body">
+                  <p class="subcopy">
+                    Enter your YouTube @handle once to bring your historical #justdidit check-ins
+                    into your profile diary without overwriting any notes or sessions you already have.
+                  </p>
+                  <form id="legacyClaimForm" class="legacy-claim-form" novalidate>
+                    <label for="legacyHandleInput" class="sr-only">YouTube handle</label>
+                    <input
+                      id="legacyHandleInput"
+                      type="text"
+                      maxlength="64"
+                      autocomplete="off"
+                      placeholder="@yourhandle"
+                      class="text-input"
+                      required
+                    />
+                    <button id="legacyClaimBtn" type="submit" class="btn-secondary">
+                      Claim History
+                    </button>
+                  </form>
+                  <p id="legacyClaimFeedback" class="feedback-text" role="status" aria-live="polite" hidden></p>
+                </div>
+              </details>
+            </section>
+
+            <!-- Support & Ongoing Study -->
+            <section class="surface section-card" aria-labelledby="ledgerTitle">
+              <div class="section-top">
+                <div>
+                  <p class="kicker">Support &amp; Ongoing Study</p>
+                  <h2 id="ledgerTitle" class="ledger-amount">
+                    <span id="equityAmountValue" class="mono">€0</span>
+                    <span class="ledger-goal">of €1,500 lifetime digital cap</span>
+                  </h2>
+                </div>
+                <p id="equityPercentText" class="mono equity-percent">0%</p>
+              </div>
+
+              <div
+                class="progress-track"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="1500"
+                aria-valuenow="0"
+                id="equityProgressBar"
+              >
+                <div id="equityProgressFill" class="progress-fill"></div>
+              </div>
+
+              <ol id="milestoneRow" class="milestone-row" aria-label="Support milestones"></ol>
+
+              <p id="equityNarrative" class="subcopy"></p>
+
+              <dl class="metrics-strip">
+                <div class="metric-cell">
+                  <dt>Membership</dt>
+                  <dd id="metricStatus">—</dd>
+                </div>
+                <div class="metric-cell">
+                  <dt>Monthly pace</dt>
+                  <dd id="metricPace" class="mono">—</dd>
+                </div>
+                <div class="metric-cell">
+                  <dt>Student Training</dt>
+                  <dd id="metricTraining">—</dd>
+                </div>
+                <div class="metric-cell">
+                  <dt>Private streams</dt>
+                  <dd id="metricStreams" class="mono">0</dd>
+                </div>
+              </dl>
+
+              <details class="disclosure disclosure-inline">
+                <summary class="disclosure-summary">
+                  What&rsquo;s included in your membership
+                </summary>
+                <div class="disclosure-body">
+                  <ul id="accessList" class="access-list"></ul>
+                  <p class="access-footnote">
+                    After €1,500, switching to the €5/month Firewood Fee is optional—you can stay at
+                    a higher pace anytime to keep live Mysore active or help support the Shala and
+                    scholarship seats.
+                  </p>
+                </div>
+              </details>
+            </section>
+
+            <!-- Membership & Billing Controls -->
+            <section class="surface section-card" aria-labelledby="billingTitle">
+              <div class="section-top">
+                <div>
+                  <p class="kicker">Contribution &amp; Billing</p>
+                  <h2 id="billingTitle" class="section-heading">Your monthly pace</h2>
+                </div>
+                <p id="renewalMeta" class="meta-line"></p>
+              </div>
+
+              <!-- Active Member Portal View -->
+              <div id="activeBillingBox" class="stack-md" hidden>
+                <p id="activeBillingSummary" class="subcopy"></p>
+                <div class="action-row">
+                  <button id="managePortalBtn" type="button" class="btn-primary">
+                    Manage Membership
+                  </button>
+                  <button id="toggleSwitchPaceBtn" type="button" class="btn-secondary" hidden>
+                    Change monthly pace
+                  </button>
+                  <button
+                    id="pillarSwitchBtn"
+                    type="button"
+                    class="btn-secondary"
+                    hidden
+                  >
+                    Switch to €5 Firewood Fee
+                  </button>
+                </div>
+
+                <!-- Inline Pace Switcher (for active Stripe subscribers) -->
+                <div id="switchPacePanel" class="stack-md" hidden>
+                  <hr class="hairline" style="margin: 6px 0;" />
+                  <p class="subcopy">
+                    Choose your new monthly pace below. Moving to a higher pace charges the
+                    prorated difference today (and counts toward your €1,500 lifetime cap); moving
+                    to a lower pace takes effect on your next renewal.
+                  </p>
+                  <div
+                    id="switchPaceGrid"
+                    class="pace-list"
+                    role="radiogroup"
+                    aria-label="New monthly pace"
+                  ></div>
+                  <div class="action-row">
+                    <button id="confirmSwitchPaceBtn" type="button" class="btn-primary">
+                      Confirm pace change
+                    </button>
+                    <button id="cancelSwitchPaceBtn" type="button" class="btn-ghost">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pace Selection & Checkout View -->
+              <div id="choosePaceBox" class="stack-md">
+                <p class="subcopy">
+                  Full digital access to the Looper, FV Studio, Community, and group Shala from day
+                  one. Every monthly contribution counts toward the €1,500 lifetime digital cap,
+                  after which digital Shala drops to €5/month forever. Ongoing Student Training is
+                  included at €50+/mo or once you reach €500 total support.
+                </p>
+
+                <div id="paceGrid" class="pace-list" role="radiogroup" aria-label="Monthly pace"></div>
+
+                <div class="action-row">
+                  <button id="startCheckoutBtn" type="button" class="btn-primary">
+                    Continue to Stripe Checkout
+                  </button>
+                </div>
+              </div>
+
+              <p id="billingFeedback" class="feedback-text" role="status" aria-live="polite" hidden></p>
+
+              <hr class="hairline" />
+
+              <!-- One-Time / Workshop Custom Payment Link -->
+              <div class="secondary-block">
+                <div>
+                  <h3 class="mini-heading">Workshops &amp; one-time payments</h3>
+                  <p class="subcopy">
+                    Paying for a workshop or custom one-off contribution? Use the open Stripe
+                    payment link. One-time workshop payments do not count toward the €1,500
+                    lifetime digital cap.
+                  </p>
+                </div>
+                <a
+                  id="workshopLinkBtn"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary"
+                >
+                  Open custom payment link
+                </a>
+              </div>
+
+              <hr class="hairline" />
+
+              <!-- Different Stripe Billing Email Fallback -->
+              <details id="differentEmailDetails" class="disclosure">
+                <summary class="disclosure-summary">
+                  Already paying in Stripe under a different email address?
+                </summary>
+                <div class="disclosure-body">
+                  <p class="subcopy">
+                    Automatic sync matches your login email. If your existing Stripe or LaunchPass
+                    subscription uses another email, leave it below so Jocke can verify and link
+                    your support history manually.
+                  </p>
+                  <form id="billingEmailRequestForm" class="stack-sm" novalidate>
+                    <label for="altBillingEmail" class="field-label">Stripe billing email</label>
+                    <input
+                      id="altBillingEmail"
+                      type="email"
+                      placeholder="billing@example.com"
+                      class="text-input"
+                      required
+                    />
+                    <label for="altBillingNote" class="field-label">Optional note</label>
+                    <input
+                      id="altBillingNote"
+                      type="text"
+                      maxlength="300"
+                      placeholder="e.g., Paid via LaunchPass or Tallinn studio"
+                      class="text-input"
+                    />
+                    <div class="action-row">
+                      <button id="submitBillingLinkBtn" type="submit" class="btn-secondary">
+                        Send link request
+                      </button>
+                      <a
+                        href="mailto:jockesalokorpi@gmail.com?subject=Link%20Stripe%20email%20for%20School%20of%20Lila"
+                        class="text-link"
+                      >
+                        Or email Jocke directly
+                      </a>
+                    </div>
+                  </form>
+                  <p id="altEmailFeedback" class="feedback-text" role="status" aria-live="polite" hidden></p>
+                </div>
+              </details>
+            </section>
+          </div>
+
+          <!-- Right Column: Mysore Sketches Archive -->
+          <aside class="col-side">
+            <section class="surface section-card" aria-labelledby="sketchesTitle">
+              <div class="section-top">
+                <div>
+                  <p class="kicker">From The Shala</p>
+                  <h2 id="sketchesTitle" class="section-heading">Mysore Sketches</h2>
+                </div>
+                <p id="sketchCountText" class="meta-line mono">0</p>
+              </div>
+              <p class="subcopy">
+                Alignment notes and sketches sent to you during live Mysore practice.
+              </p>
+
+              <div id="sketchesContainer" class="sketches-grid" aria-live="polite">
+                <p class="muted">Loading your sketches…</p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- Accessible Sketch Lightbox -->
+    <div id="sketchModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+      <div class="modal-panel">
+        <div class="modal-head">
+          <div>
+            <h3 id="modalTitle" class="section-heading">Alignment sketch</h3>
+            <p id="modalMeta" class="meta-line"></p>
+          </div>
+          <button id="closeModalBtn" type="button" class="btn-ghost">Close</button>
+        </div>
+        <div class="modal-media">
+          <img id="modalImage" alt="Mysore alignment sketch" referrerpolicy="no-referrer" />
+        </div>
+        <p id="modalNote" class="subcopy" hidden></p>
+        <div class="modal-foot">
+          <a id="modalOpenOriginal" href="#" target="_blank" rel="noopener noreferrer" class="text-link">
+            Open full image
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./profile.js"></script>
+  </body>
+</html>

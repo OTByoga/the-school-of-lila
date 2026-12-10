@@ -1,0 +1,1136 @@
+{
+  "version": "1.0.0",
+  "posesRevision": "2026-11-22.1",
+  "method": "Fullvinyasa",
+  "defaultBPM": 66,
+  "storageBase": {
+    "bucket": "the-school-of-lila.firebasestorage.app",
+    "videoPrefix": "Studio/Video",
+    "audioPrefix": "Studio/Audio",
+    "imagePrefix": "Studio/Images"
+  },
+  "warmup": {
+    "INTRO": {
+      "id": "INTRO",
+      "title": "Intro • Breath & Locks",
+      "subtitle": "Ujjayi Breath & Bandhas (Mula & Uddiyana) • 4 Full Breaths into Sun Salutation A",
+      "category": "warmup_fixed",
+      "locked": true,
+      "scene": "FV",
+      "flowStage": "A",
+      "sides": 1,
+      "totalBreaths": 4,
+      "totalBeats": 32,
+      "notes": "4 Full Breaths (32 beats = 0:29 at 66 BPM). Ground your feet, connect with breath & locks, and step into Sun Salutation A.",
+      "videoUrl": "",
+      "audioUrl": "Studio/Audio/INTRO_vo.mp3"
+    },
+    "SUN_A_2X": {
+      "id": "SUN_A_2X",
+      "title": "Sun Salutation A (2×)",
+      "subtitle": "Surya Namaskara A • 2 Rounds (8 Breaths × 2, 2 Held in Down Dog)",
+      "category": "warmup_fixed",
+      "locked": true,
+      "scene": "FV",
+      "flowStage": "A",
+      "sides": 1,
+      "totalBreaths": 16,
+      "totalBeats": 128,
+      "asanaHolds": [
+        {
+          "startBreath": 5,
+          "endBreath": 6
+        },
+        {
+          "startBreath": 13,
+          "endBreath": 14
+        }
+      ],
+      "notes": "No extra breaths between rounds. Exhale to Samasthitih, next inhale arms straight back up.",
+      "videoUrl": "Studio/Video/SUN_A_2X.mp4",
+      "audioUrl": "Studio/Audio/SUN_A_2X_vo.mp3"
+    },
+    "SUN_B_2X": {
+      "id": "SUN_B_2X",
+      "title": "Sun Salutation B (2×)",
+      "subtitle": "Surya Namaskara B • Round 1 (16B) + Round 2 w/ 3-Legged Dog (20B)",
+      "category": "warmup_fixed",
+      "locked": true,
+      "scene": "FV",
+      "flowStage": "B",
+      "sides": 2,
+      "totalBreaths": 36,
+      "totalBeats": 288,
+      "roundBreakdown": [
+        16,
+        20
+      ],
+      "asanaHolds": [
+        {
+          "startBreath": 13,
+          "endBreath": 14
+        },
+        {
+          "startBreath": 33,
+          "endBreath": 34
+        }
+      ],
+      "notes": "Round 1: 16 breaths (2 in Down Dog). Round 2: 20 breaths (2 in Down Dog + 3-Legged Dog both sides).",
+      "videoUrl": "Studio/Video/SUN_B_2X.mp4",
+      "audioUrl": "Studio/Audio/SUN_B_2X_vo.mp3"
+    },
+    "STANDING_BALANCE": {
+      "id": "STANDING_BALANCE",
+      "title": "Standing Balance Sequence",
+      "subtitle": "Fixed Standing Balance Flow • Samasthitih to Samasthitih",
+      "category": "standing_optional",
+      "locked": false,
+      "defaultEnabled": true,
+      "scene": "FV",
+      "flowStage": "C",
+      "sides": 2,
+      "totalBreaths": 50,
+      "totalBeats": 400,
+      "notes": "50 Full Breaths (400 beats). One fixed sequence; extensible for future Standing Balance variations.",
+      "videoUrl": "Studio/Video/STANDING_BALANCE.mp4",
+      "audioUrl": "Studio/Audio/STANDING_BALANCE_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 6,
+          "endBreath": 8
+        },
+        {
+          "startBreath": 10,
+          "endBreath": 12
+        },
+        {
+          "startBreath": 14,
+          "endBreath": 18
+        },
+        {
+          "startBreath": 20,
+          "endBreath": 22
+        },
+        {
+          "startBreath": 28,
+          "endBreath": 30
+        },
+        {
+          "startBreath": 32,
+          "endBreath": 34
+        },
+        {
+          "startBreath": 36,
+          "endBreath": 40
+        },
+        {
+          "startBreath": 42,
+          "endBreath": 44
+        }
+      ]
+    },
+    "PREP_SITTING": {
+      "id": "PREP_SITTING",
+      "title": "Seated Preparation",
+      "subtitle": "Transition & Preparation for Seated Postures • Samasthitih to Samasthitih",
+      "category": "warmup_fixed",
+      "locked": true,
+      "scene": "FV",
+      "flowStage": "C",
+      "sides": 1,
+      "totalBreaths": 24,
+      "totalBeats": 192,
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 16,
+          "endBreath": 18
+        }
+      ],
+      "notes": "24 Full Breaths (192 beats = 2:54 at 66 BPM). Comes right after Standing Balance before the daily seated poses.",
+      "videoUrl": "Studio/Video/PREP_SITTING.mp4",
+      "audioUrl": "Studio/Audio/PREP_SITTING_vo.mp3"
+    },
+    "WHEEL_POSE": {
+      "id": "WHEEL_POSE",
+      "title": "Wheel Pose & Forward Fold",
+      "subtitle": "Urdhva Dhanurasana (2×) → Paschimottanasana Entry into Nullvinyasa",
+      "category": "closing_fixed",
+      "locked": true,
+      "scene": "FV",
+      "flowStage": "H",
+      "sides": 1,
+      "totalBreaths": 24,
+      "totalBeats": 192,
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 12
+        },
+        {
+          "startBreath": 16,
+          "endBreath": 20
+        }
+      ],
+      "notes": "24 Full Breaths (192 beats = 2:54 at 66 BPM). Comes after all seated poses (6ABC-12ABC) and transitions directly into Nullvinyasa Forward Fold.",
+      "videoUrl": "Studio/Video/WHEEL_POSE.mp4",
+      "audioUrl": "Studio/Audio/WHEEL_POSE_vo.mp3"
+    }
+  },
+  "families": {
+    "6": {
+      "day": 1,
+      "dayName": "Monday",
+      "code": "6ABC",
+      "name": "Hip Openings",
+      "intent": "mobility",
+      "poses": [
+        "6A",
+        "6B",
+        "6C"
+      ],
+      "activeCurriculum": "6A Ardha Baddha Padma Paschimottanasana → 6B Baddha Konasana (A & B) → 6C Marichyasana B",
+      "nvStrategy": "Gravity-descent hip & spine release: seated outer hips (Shoelace) before reclining into Saddle to counter hip flexion, closing with Heart Opening",
+      "defaultNV": [
+        "NV_CATERPILLAR",
+        "NV_SHOELACE",
+        "NV_SADDLE",
+        "NV_HEART_OPENING"
+      ]
+    },
+    "7": {
+      "day": 2,
+      "dayName": "Tuesday",
+      "code": "7ABC",
+      "name": "Core Strength",
+      "intent": "strength",
+      "poses": [
+        "7A",
+        "7B",
+        "7C"
+      ],
+      "activeCurriculum": "7A Navasana → 7B Salabhasana → 7C Side Plank (Visvamitrasana progression)",
+      "nvStrategy": "Smooth seated-to-prone-to-supine descent: lateral obliques/QL from Side Plank (Side Dragonfly), anterior belly opening (Sphinx), closing with Heart Opening",
+      "defaultNV": [
+        "NV_CATERPILLAR",
+        "NV_SIDE_DRAGONFLY",
+        "NV_SPHINX",
+        "NV_HEART_OPENING"
+      ]
+    },
+    "8": {
+      "day": 3,
+      "dayName": "Wednesday",
+      "code": "8ABC",
+      "name": "Arm Balances",
+      "intent": "strength",
+      "poses": [
+        "8A",
+        "8B",
+        "8C"
+      ],
+      "activeCurriculum": "8A Bakasana → 8B Pincha Mayurasana → 8C Nakrasana",
+      "nvStrategy": "Wrist-free deep hip/ankle release after Bakasana (Hindu Squat), descending into outer hip & psoas release (Swan) and supine Heart Opening",
+      "defaultNV": [
+        "NV_CATERPILLAR",
+        "NV_HINDU_SQUAT",
+        "NV_SWAN",
+        "NV_HEART_OPENING"
+      ]
+    },
+    "9": {
+      "day": 4,
+      "dayName": "Thursday",
+      "code": "9ABC",
+      "name": "Forward Folds",
+      "intent": "mobility",
+      "poses": [
+        "9A",
+        "9B",
+        "9C"
+      ],
+      "activeCurriculum": "9A Janu Sirsasana A → 9B Upavistha Konasana → 9C Supta Padangusthasana",
+      "nvStrategy": "Counter-movement supine arc: Saddle to open shortened hip flexors/quads, followed on the back by Snail to decompress the spine, closing with Heart Opening",
+      "defaultNV": [
+        "NV_CATERPILLAR",
+        "NV_SADDLE",
+        "NV_SNAIL",
+        "NV_HEART_OPENING"
+      ]
+    },
+    "10": {
+      "day": 5,
+      "dayName": "Friday",
+      "code": "10ABC",
+      "name": "Twists",
+      "intent": "mobility",
+      "poses": [
+        "10A",
+        "10B",
+        "10C"
+      ],
+      "activeCurriculum": "10A Ardha Matsyendrasana → 10B Marichyasana C → 10C Bharadvajasana",
+      "nvStrategy": "Lateral ribcage/QL decompression (Side Dragonfly), outer hip release (Swan), and a symmetrical sacral/pelvic reset in Yin Bridge into Savasana",
+      "defaultNV": [
+        "NV_CATERPILLAR",
+        "NV_SIDE_DRAGONFLY",
+        "NV_SWAN",
+        "NV_YIN_BRIDGE"
+      ]
+    },
+    "11": {
+      "day": 6,
+      "dayName": "Saturday",
+      "code": "11ABC",
+      "name": "Deep Hip Openings",
+      "intent": "mobility",
+      "poses": [
+        "11A",
+        "11B",
+        "11C"
+      ],
+      "activeCurriculum": "11A Upright Pigeon (hip flexor opening) → 11B Swan / Sleeping Swan (front hip external opening) → 11C Butterfly",
+      "nvStrategy": "Avoid repeating Swan (11B) or Butterfly (11C); complement with wide-straddle adductor & lateral release (Dragonfly, Side Dragonfly) and supine sacral neutralization in Yin Bridge",
+      "defaultNV": [
+        "NV_CATERPILLAR",
+        "NV_DRAGONFLY",
+        "NV_SIDE_DRAGONFLY",
+        "NV_YIN_BRIDGE"
+      ]
+    },
+    "12": {
+      "day": 0,
+      "dayName": "Sunday",
+      "code": "12ABC",
+      "name": "Backbends",
+      "intent": "mobility",
+      "poses": [
+        "12A",
+        "12B",
+        "12C"
+      ],
+      "activeCurriculum": "12A Bhekasana (one leg at a time) → 12B Dhanurasana → 12C Ustrasana",
+      "nvStrategy": "Gravity-descent posterior decompression after deep active extension: seated Butterfly before rolling onto the back for Snail and Reclined Twist straight into Savasana",
+      "defaultNV": [
+        "NV_CATERPILLAR",
+        "NV_BUTTERFLY",
+        "NV_SNAIL",
+        "NV_RECLINED_TWIST"
+      ]
+    }
+  },
+  "poses": {
+    "6A": {
+      "id": "6A",
+      "family": 6,
+      "tier": "A",
+      "asana": "Ardha Baddha Padma Paschimottanasana",
+      "title": "6A • Foundational Hip Opening",
+      "subtitle": "Ardha Baddha Padma Paschimottanasana • Half Bound Lotus Forward Fold",
+      "requires": [],
+      "sides": 2,
+      "totalBreaths": 26,
+      "totalBeats": 208,
+      "scene": "FV",
+      "flowStage": "D",
+      "videoUrl": "Studio/Video/6A.mp4",
+      "audioUrl": "Studio/Audio/6A_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 17,
+          "endBreath": 20
+        }
+      ]
+    },
+    "6B": {
+      "id": "6B",
+      "family": 6,
+      "tier": "B",
+      "asana": "Baddha Konasana (A & B)",
+      "title": "6B • Intermediate Hip Opening",
+      "subtitle": "Baddha Konasana (A & B) • Bound Angle Pose A & B",
+      "requires": [
+        "6A"
+      ],
+      "sides": 1,
+      "totalBreaths": 22,
+      "totalBeats": 176,
+      "scene": "FV",
+      "flowStage": "E",
+      "videoUrl": "Studio/Video/6B.mp4",
+      "audioUrl": "Studio/Audio/6B_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 12,
+          "endBreath": 16
+        }
+      ]
+    },
+    "6C": {
+      "id": "6C",
+      "family": 6,
+      "tier": "C",
+      "asana": "Marichyasana B",
+      "title": "6C • Advanced Hip Opening",
+      "subtitle": "Marichyasana B • Half Lotus & Deep Fold Peak",
+      "requires": [
+        "6A",
+        "6B"
+      ],
+      "sides": 2,
+      "totalBreaths": 30,
+      "totalBeats": 240,
+      "scene": "FV",
+      "flowStage": "F",
+      "videoUrl": "Studio/Video/6C.mp4",
+      "audioUrl": "Studio/Audio/6C_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 9,
+          "endBreath": 12
+        },
+        {
+          "startBreath": 21,
+          "endBreath": 24
+        }
+      ]
+    },
+    "7A": {
+      "id": "7A",
+      "family": 7,
+      "tier": "A",
+      "asana": "Navasana",
+      "title": "7A • Foundational Core Strength",
+      "subtitle": "Navasana • Boat Pose Core Engagement",
+      "requires": [],
+      "sides": 1,
+      "totalBreaths": 22,
+      "totalBeats": 176,
+      "scene": "FV",
+      "flowStage": "D",
+      "videoUrl": "Studio/Video/7A.mp4",
+      "audioUrl": "Studio/Audio/7A_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 6,
+          "endBreath": 8
+        },
+        {
+          "startBreath": 10,
+          "endBreath": 12
+        },
+        {
+          "startBreath": 14,
+          "endBreath": 16
+        }
+      ]
+    },
+    "7B": {
+      "id": "7B",
+      "family": 7,
+      "tier": "B",
+      "asana": "Salabhasana",
+      "title": "7B • Intermediate Core Strength",
+      "subtitle": "Salabhasana • Locust Pose Posterior Core",
+      "requires": [
+        "7A"
+      ],
+      "sides": 1,
+      "totalBreaths": 18,
+      "totalBeats": 144,
+      "scene": "FV",
+      "flowStage": "E",
+      "videoUrl": "Studio/Video/7B.mp4",
+      "audioUrl": "Studio/Audio/7B_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 12,
+          "endBreath": 14
+        }
+      ]
+    },
+    "7C": {
+      "id": "7C",
+      "family": 7,
+      "tier": "C",
+      "asana": "Side Plank (Visvamitrasana in Ashtanga system)",
+      "title": "7C • Advanced Core Strength",
+      "subtitle": "Side Plank / Visvamitrasana • Lateral Core & Balance",
+      "requires": [
+        "7A",
+        "7B"
+      ],
+      "sides": 2,
+      "totalBreaths": 22,
+      "totalBeats": 176,
+      "scene": "FV",
+      "flowStage": "F",
+      "videoUrl": "Studio/Video/7C.mp4",
+      "audioUrl": "Studio/Audio/7C_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 6,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 14,
+          "endBreath": 18
+        }
+      ]
+    },
+    "8A": {
+      "id": "8A",
+      "family": 8,
+      "tier": "A",
+      "asana": "Bakasana",
+      "title": "8A • Foundational Arm Balance",
+      "subtitle": "Bakasana • Crow / Crane Pose",
+      "requires": [],
+      "sides": 1,
+      "totalBreaths": 14,
+      "totalBeats": 112,
+      "scene": "FV",
+      "flowStage": "D",
+      "videoUrl": "Studio/Video/8A.mp4",
+      "audioUrl": "Studio/Audio/8A_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 6,
+          "endBreath": 10
+        }
+      ]
+    },
+    "8B": {
+      "id": "8B",
+      "family": 8,
+      "tier": "B",
+      "asana": "Pincha Mayurasana",
+      "title": "8B • Intermediate Arm Balance",
+      "subtitle": "Pincha Mayurasana • Forearm Stand",
+      "requires": [
+        "8A"
+      ],
+      "sides": 1,
+      "totalBreaths": 18,
+      "totalBeats": 144,
+      "scene": "FV",
+      "flowStage": "E",
+      "videoUrl": "Studio/Video/8B.mp4",
+      "audioUrl": "Studio/Audio/8B_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 8,
+          "endBreath": 12
+        }
+      ]
+    },
+    "8C": {
+      "id": "8C",
+      "family": 8,
+      "tier": "C",
+      "asana": "Nakrasana",
+      "title": "8C • Advanced Arm Balance",
+      "subtitle": "Nakrasana • Crocodile Pose Peak",
+      "requires": [
+        "8A",
+        "8B"
+      ],
+      "sides": 1,
+      "totalBreaths": 10,
+      "totalBeats": 80,
+      "scene": "FV",
+      "flowStage": "F",
+      "videoUrl": "Studio/Video/8C.mp4",
+      "audioUrl": "Studio/Audio/8C_vo.mp3",
+      "asanaHolds": []
+    },
+    "9A": {
+      "id": "9A",
+      "family": 9,
+      "tier": "A",
+      "asana": "Janu Sirsasana A",
+      "title": "9A • Foundational Forward Fold",
+      "subtitle": "Janu Sirsasana A • Head-to-Knee Forward Fold",
+      "requires": [],
+      "sides": 2,
+      "totalBreaths": 26,
+      "totalBeats": 208,
+      "scene": "FV",
+      "flowStage": "D",
+      "videoUrl": "Studio/Video/9A.mp4",
+      "audioUrl": "Studio/Audio/9A_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 17,
+          "endBreath": 20
+        }
+      ]
+    },
+    "9B": {
+      "id": "9B",
+      "family": 9,
+      "tier": "B",
+      "asana": "Upavistha Konasana",
+      "title": "9B • Intermediate Forward Fold",
+      "subtitle": "Upavistha Konasana • Wide-Angle Seated Forward Fold",
+      "requires": [
+        "9A"
+      ],
+      "sides": 1,
+      "totalBreaths": 22,
+      "totalBeats": 176,
+      "scene": "FV",
+      "flowStage": "E",
+      "videoUrl": "Studio/Video/9B.mp4",
+      "audioUrl": "Studio/Audio/9B_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 12,
+          "endBreath": 16
+        }
+      ]
+    },
+    "9C": {
+      "id": "9C",
+      "family": 9,
+      "tier": "C",
+      "asana": "Supta Padangusthasana",
+      "title": "9C • Advanced Forward Fold",
+      "subtitle": "Supta Padangusthasana • Reclined Hand-to-Big-Toe Pose",
+      "requires": [
+        "9A",
+        "9B"
+      ],
+      "sides": 2,
+      "totalBreaths": 38,
+      "totalBeats": 304,
+      "scene": "FV",
+      "flowStage": "F",
+      "videoUrl": "Studio/Video/9C.mp4",
+      "audioUrl": "Studio/Audio/9C_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 8,
+          "endBreath": 12
+        },
+        {
+          "startBreath": 14,
+          "endBreath": 16
+        },
+        {
+          "startBreath": 20,
+          "endBreath": 24
+        },
+        {
+          "startBreath": 26,
+          "endBreath": 28
+        }
+      ]
+    },
+    "10A": {
+      "id": "10A",
+      "family": 10,
+      "tier": "A",
+      "asana": "Ardha Matsyendrasana",
+      "title": "10A • Foundational Twist",
+      "subtitle": "Ardha Matsyendrasana • Half Lord of the Fishes Twist",
+      "requires": [],
+      "sides": 2,
+      "totalBreaths": 26,
+      "totalBeats": 208,
+      "scene": "FV",
+      "flowStage": "D",
+      "videoUrl": "Studio/Video/10A.mp4",
+      "audioUrl": "Studio/Audio/10A_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 6,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 16,
+          "endBreath": 20
+        }
+      ]
+    },
+    "10B": {
+      "id": "10B",
+      "family": 10,
+      "tier": "B",
+      "asana": "Marichyasana C",
+      "title": "10B • Intermediate Twist",
+      "subtitle": "Marichyasana C • Sage Marichi Seated Twist C",
+      "requires": [
+        "10A"
+      ],
+      "sides": 2,
+      "totalBreaths": 26,
+      "totalBeats": 208,
+      "scene": "FV",
+      "flowStage": "E",
+      "videoUrl": "Studio/Video/10B.mp4",
+      "audioUrl": "Studio/Audio/10B_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 17,
+          "endBreath": 20
+        }
+      ]
+    },
+    "10C": {
+      "id": "10C",
+      "family": 10,
+      "tier": "C",
+      "asana": "Bharadvajasana",
+      "title": "10C • Advanced Twist",
+      "subtitle": "Bharadvajasana • Bharadvaja's Seated Twist",
+      "requires": [
+        "10A",
+        "10B"
+      ],
+      "sides": 2,
+      "totalBreaths": 26,
+      "totalBeats": 208,
+      "scene": "FV",
+      "flowStage": "F",
+      "videoUrl": "Studio/Video/10C.mp4",
+      "audioUrl": "Studio/Audio/10C_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 17,
+          "endBreath": 20
+        }
+      ]
+    },
+    "11A": {
+      "id": "11A",
+      "family": 11,
+      "tier": "A",
+      "asana": "Pigeon (Upright Hip Flexor Opening)",
+      "title": "11A • Foundational Deep Hip Opening",
+      "subtitle": "Upright Pigeon • Staying Up to Open Back-Leg Hip Flexor",
+      "requires": [],
+      "sides": 2,
+      "totalBreaths": 26,
+      "totalBeats": 208,
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 12
+        },
+        {
+          "startBreath": 17,
+          "endBreath": 22
+        }
+      ],
+      "notes": "26 Full Breaths (208 beats = 3:09 at 66 BPM)",
+      "scene": "FV",
+      "flowStage": "D",
+      "videoUrl": "Studio/Video/11A.mp4",
+      "audioUrl": "Studio/Audio/11A_vo.mp3"
+    },
+    "11B": {
+      "id": "11B",
+      "family": 11,
+      "tier": "B",
+      "asana": "Swan (Sleeping Swan • Front Leg External Hip Opening)",
+      "title": "11B • Intermediate Deep Hip Opening",
+      "subtitle": "Swan / Sleeping Swan • External Opening to Front-Leg Hip",
+      "requires": [
+        "11A"
+      ],
+      "sides": 2,
+      "totalBreaths": 26,
+      "totalBeats": 208,
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        },
+        {
+          "startBreath": 17,
+          "endBreath": 20
+        }
+      ],
+      "notes": "26 Full Breaths (208 beats = 3:09 at 66 BPM)",
+      "scene": "FV",
+      "flowStage": "E",
+      "videoUrl": "Studio/Video/11B.mp4",
+      "audioUrl": "Studio/Audio/11B_vo.mp3"
+    },
+    "11C": {
+      "id": "11C",
+      "family": 11,
+      "tier": "C",
+      "asana": "Butterfly",
+      "title": "11C • Advanced Deep Hip Opening",
+      "subtitle": "Butterfly • Deep Bilateral External Hip & Groin Opening",
+      "requires": [
+        "11A",
+        "11B"
+      ],
+      "sides": 1,
+      "totalBreaths": 18,
+      "totalBeats": 144,
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 12
+        }
+      ],
+      "notes": "18 Full Breaths (144 beats = 2:10 at 66 BPM)",
+      "scene": "FV",
+      "flowStage": "F",
+      "videoUrl": "Studio/Video/11C.mp4",
+      "audioUrl": "Studio/Audio/11C_vo.mp3"
+    },
+    "12A": {
+      "id": "12A",
+      "family": 12,
+      "tier": "A",
+      "asana": "Bhekasana (One Leg at a Time / Ardha Bhekasana)",
+      "title": "12A • Foundational Backbend",
+      "subtitle": "Bhekasana (One Leg at a Time) • Quad & Hip Flexor Extension",
+      "requires": [],
+      "sides": 2,
+      "totalBreaths": 22,
+      "totalBeats": 176,
+      "notes": "22 Full Breaths (176 beats = 2:40 at 66 BPM)",
+      "scene": "FV",
+      "flowStage": "D",
+      "videoUrl": "Studio/Video/12A.mp4",
+      "audioUrl": "Studio/Audio/12A_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 12
+        },
+        {
+          "startBreath": 14,
+          "endBreath": 18
+        }
+      ]
+    },
+    "12B": {
+      "id": "12B",
+      "family": 12,
+      "tier": "B",
+      "asana": "Dhanurasana",
+      "title": "12B • Intermediate Backbend",
+      "subtitle": "Dhanurasana • Bow Pose Full Anterior Arch",
+      "requires": [
+        "12A"
+      ],
+      "sides": 1,
+      "totalBreaths": 14,
+      "totalBeats": 112,
+      "notes": "14 Full Breaths (112 beats = 1:41 at 66 BPM)",
+      "scene": "FV",
+      "flowStage": "E",
+      "videoUrl": "Studio/Video/12B.mp4",
+      "audioUrl": "Studio/Audio/12B_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        }
+      ]
+    },
+    "12C": {
+      "id": "12C",
+      "family": 12,
+      "tier": "C",
+      "asana": "Ustrasana",
+      "title": "12C • Advanced Backbend",
+      "subtitle": "Ustrasana • Camel Pose Thoracic & Hip Extension Peak",
+      "requires": [
+        "12A",
+        "12B"
+      ],
+      "sides": 1,
+      "totalBreaths": 16,
+      "totalBeats": 128,
+      "notes": "16 Full Breaths (128 beats = 1:56 at 66 BPM)",
+      "scene": "FV",
+      "flowStage": "F",
+      "videoUrl": "Studio/Video/12C.mp4",
+      "audioUrl": "Studio/Audio/12C_vo.mp3",
+      "asanaHolds": [
+        {
+          "startBreath": 7,
+          "endBreath": 10
+        }
+      ]
+    }
+  },
+  "nullvinyasa_pool": {
+    "NV_CATERPILLAR": {
+      "id": "NV_CATERPILLAR",
+      "sortOrder": 10,
+      "title": "Caterpillar (Forward Fold)",
+      "target": "Posterior Chain & Spine Decompression",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/CATERPILLAR.jpg",
+      "thumbImageUrl": "Studio/Images/CATERPILLAR_light.jpg"
+    },
+    "NV_HINDU_SQUAT": {
+      "id": "NV_HINDU_SQUAT",
+      "sortOrder": 20,
+      "title": "Hindu Squat",
+      "target": "Deep Hips, Ankles, Pelvis & Lower Back Release",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/HINDU_SQUAT.jpg",
+      "thumbImageUrl": "Studio/Images/HINDU_SQUAT_light.jpg"
+    },
+    "NV_BUTTERFLY": {
+      "id": "NV_BUTTERFLY",
+      "sortOrder": 30,
+      "title": "Butterfly",
+      "target": "Inner Groin & Whole Spine Decompression",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/BUTTERFLY.jpg",
+      "thumbImageUrl": "Studio/Images/BUTTERFLY_light.jpg"
+    },
+    "NV_DRAGONFLY": {
+      "id": "NV_DRAGONFLY",
+      "sortOrder": 40,
+      "title": "Dragonfly",
+      "target": "Adductors & Inner Hamstrings",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/DRAGONFLY.jpg",
+      "thumbImageUrl": "Studio/Images/DRAGONFLY_light.jpg"
+    },
+    "NV_SIDE_DRAGONFLY": {
+      "id": "NV_SIDE_DRAGONFLY",
+      "sortOrder": 50,
+      "title": "Side Dragonfly (Revolved Dragonfly)",
+      "target": "Lateral Side Body, QL & Inner Hamstrings",
+      "sides": 2,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 1,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SIDE_DRAGONFLY.jpg",
+      "thumbImageUrl": "Studio/Images/SIDE_DRAGONFLY_light.jpg"
+    },
+    "NV_SQUARE": {
+      "id": "NV_SQUARE",
+      "sortOrder": 60,
+      "title": "Square",
+      "target": "Deep External Hip Rotation",
+      "sides": 2,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 1,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SQUARE.jpg",
+      "thumbImageUrl": "Studio/Images/SQUARE_light.jpg"
+    },
+    "NV_SHOELACE": {
+      "id": "NV_SHOELACE",
+      "sortOrder": 70,
+      "title": "Shoelace",
+      "target": "Outer Hips & Tensor Fasciae Latae",
+      "sides": 2,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 1,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SHOELACE.jpg",
+      "thumbImageUrl": "Studio/Images/SHOELACE_light.jpg"
+    },
+    "NV_SWAN": {
+      "id": "NV_SWAN",
+      "sortOrder": 80,
+      "title": "Swan",
+      "target": "Outer Hips, Glutes & Hip Flexors",
+      "sides": 2,
+      "imageDefaultSide": "L",
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 1,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SWAN.jpg",
+      "thumbImageUrl": "Studio/Images/SWAN_light.jpg"
+    },
+    "NV_SPHINX": {
+      "id": "NV_SPHINX",
+      "sortOrder": 90,
+      "title": "Sphinx",
+      "target": "Gentle Sacral-Lumbar Arch & Belly Opening",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SPHINX.jpg",
+      "thumbImageUrl": "Studio/Images/SPHINX_light.jpg"
+    },
+    "NV_SEAL": {
+      "id": "NV_SEAL",
+      "sortOrder": 100,
+      "title": "Seal",
+      "target": "Deeper Lumbar Compression & Anterior Fascia",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SEAL.jpg",
+      "thumbImageUrl": "Studio/Images/SEAL_light.jpg"
+    },
+    "NV_SADDLE": {
+      "id": "NV_SADDLE",
+      "sortOrder": 110,
+      "title": "Saddle",
+      "target": "Deep Hip Flexors, Quads & Sacrum • Full Pose or One Side at a Time if Needed",
+      "sides": 1,
+      "halfSaddleSupported": true,
+      "breathsPerSide": 12,
+      "factoryBreathsPerSide": 12,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SADDLE.jpg",
+      "thumbImageUrl": "Studio/Images/SADDLE_light.jpg"
+    },
+    "NV_SNAIL": {
+      "id": "NV_SNAIL",
+      "sortOrder": 120,
+      "title": "Snail",
+      "target": "Deep Thoracic & Cervical Posterior Release",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/SNAIL.jpg",
+      "thumbImageUrl": "Studio/Images/SNAIL_light.jpg"
+    },
+    "NV_YIN_BRIDGE": {
+      "id": "NV_YIN_BRIDGE",
+      "sortOrder": 130,
+      "title": "Yin Bridge",
+      "target": "Sacral Release, Hip Flexors & Gentle Spine Extension",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/YIN_BRIDGE.jpg",
+      "thumbImageUrl": "Studio/Images/YIN_BRIDGE_light.jpg"
+    },
+    "NV_RECLINED_TWIST": {
+      "id": "NV_RECLINED_TWIST",
+      "sortOrder": 140,
+      "title": "Reclined Twist",
+      "target": "Thoracic-Lumbar Decompression & Chest",
+      "sides": 2,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 1,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/RECLINED_TWIST.jpg",
+      "thumbImageUrl": "Studio/Images/RECLINED_TWIST_light.jpg"
+    },
+    "NV_HEART_OPENING": {
+      "id": "NV_HEART_OPENING",
+      "sortOrder": 150,
+      "title": "Heart Opening",
+      "target": "Supported Supine Chest & Thoracic Opening on Block (Leads into Relaxation)",
+      "scene": "RELAX",
+      "sides": 1,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 0,
+      "poseTransitionBreaths": 2,
+      "imageUrl": "Studio/Images/HEART_OPENING.jpg",
+      "thumbImageUrl": "Studio/Images/HEART_OPENING_light.jpg"
+    },
+    "NV_HALF_BUTTERFLY": {
+      "id": "NV_HALF_BUTTERFLY",
+      "sortOrder": 35,
+      "title": "Half Butterfly",
+      "target": "Hamstrings & Lower Back Fascia",
+      "sides": 2,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 1,
+      "poseTransitionBreaths": 2,
+      "hiddenFromUI": true,
+      "imageUrl": "Studio/Images/HALF_BUTTERFLY.jpg",
+      "thumbImageUrl": "Studio/Images/HALF_BUTTERFLY_light.jpg"
+    },
+    "NV_BANANA": {
+      "id": "NV_BANANA",
+      "sortOrder": 135,
+      "title": "Bananasana",
+      "target": "IT Band, Lateral Ribcage & Obliques",
+      "sides": 2,
+      "breathsPerSide": 8,
+      "factoryBreathsPerSide": 8,
+      "transitionBreaths": 1,
+      "poseTransitionBreaths": 2,
+      "hiddenFromUI": true,
+      "imageUrl": "Studio/Images/BANANA_ASANA.jpg",
+      "thumbImageUrl": "Studio/Images/BANANA_ASANA_light.jpg"
+    }
+  },
+  "relaxation": {
+    "SAVASANA": {
+      "id": "SAVASANA",
+      "title": "Savasana • Deep Stillness",
+      "subtitle": "3:00 Stillness + 0:45 Gentle Fade & Return Chime",
+      "scene": "RELAX",
+      "defaultMinutes": 3,
+      "fadeOutSeconds": 45,
+      "imageUrl": "Studio/Images/SAVASANA.jpg"
+    }
+  }
+} 

@@ -1,0 +1,31 @@
+{
+  "id": "/looper/",
+  "name": "Fullvinyasa Looper - Flow & Pranayama Engine",
+  "short_name": "Fullvinyasa",
+  "description": "Mobile-first flow rhythm, binaural drone, and pranayama breath pacer.",
+  "start_url": "/looper/",
+  "scope": "/looper/",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#556B2F",
+  "icons": [
+    {
+      "src": "../images/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../images/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../images/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

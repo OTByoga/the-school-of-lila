@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>School of Lila / The Shala</title>
+    <meta
+      name="description"
+      content="The Shala — Live gathering room, synced time-zone practice waves, and community wall for The School of Lila."
+    />
+    <meta property="og:title" content="School of Lila / The Shala" />
+    <meta
+      property="og:description"
+      content="The Shala — Live gathering room, synced time-zone practice waves, and community wall for The School of Lila."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#EAE3D5" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFFDF8'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='%238A5E1B' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%232D5A3C'/%3E%3C/svg%3E"
+    />
+    <link rel="apple-touch-icon" href="./assets/aistudio/apple-touch-icon_28e2735b.png" />
+
+    <!-- Typography: Plus Jakarta Sans (Display), DM Sans (Body), JetBrains Mono (Time/BPM) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- WakeLock / NoSleep Shim required by ../looper/looper.4.5.7.js -->
+    <script>
+      window.NoSleep = window.NoSleep || function () {
+        this._wakeLock = null;
+        this.enable = async function () {
+          try {
+            var policy = document.permissionsPolicy || document.featurePolicy;
+            if (policy && typeof policy.allowsFeature === 'function' && !policy.allowsFeature('screen-wake-lock')) {
+              return;
+            }
+            if (window.self !== window.top) {
+              return;
+            }
+            if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+              this._wakeLock = await navigator.wakeLock.request('screen');
+            }
+          } catch (e) {}
+        };
+        this.disable = function () {
+          try {
+            if (this._wakeLock) {
+              this._wakeLock.release();
+              this._wakeLock = null;
+            }
+          } catch (e) {}
+        };
+      };
+    </script>
+
+    <!-- Firebase v13.4.0 compat SDK (Shared login session with /profile/ & /looper/looper.4.5.7.js) -->
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-storage-compat.js"></script>
+    <script>
+      if (typeof window.firebase === 'undefined') {
+        window.firebase = {
+          apps: [],
+          initializeApp: function () { this.apps.push({}); },
+          firestore: function () {
+            return {
+              collection: function () {
+                return {
+                  doc: function () {
+                    return {
+                      get: async function () { return { exists: false }; },
+                      set: async function () {},
+                      onSnapshot: function () { return function () {}; }
+                    };
+                  }
+                };
+              }
+            };
+          },
+          storage: function () {
+            var makeRef = function () {
+              return {
+                child: makeRef,
+                listAll: async function () { return { items: [], prefixes: [] }; },
+                getDownloadURL: async function () { return ''; }
+              };
+            };
+            return { ref: makeRef };
+          },
+          auth: function () {
+            return { onAuthStateChanged: function () {} };
+          }
+        };
+        window.firebase.firestore.FieldValue = { serverTimestamp: function () { return Date.now(); } };
+      }
+    </script>
+
+    <!-- Shared cross-app navigation header (<lila-header>) served from same Firebase Hosting origin -->
+    <script src="/core/lila-nav.js" defer></script>
+    <script type="module" crossorigin src="./assets/index-nfpFQVuF.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CjxzJ2f4.css">
+  </head>
+  <body class="bg-[#EAE3D5] text-[#141716] antialiased selection:bg-[#9A6B22] selection:text-[#FFFDF8]">
+    <div id="root"></div>
+
+    <!-- Real Fullvinyasa Looper v4.5.7 Engine + Bridge + Shala Stream Routing Wire -->
+    <script src="./looper/looper.4.5.7.js"></script>
+    <script src="./shala/looper-bridge.js?v=20261202"></script>
+    <script src="./shala/shala-stream-wire.js"></script>
+  </body>
+</html>

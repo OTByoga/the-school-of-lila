@@ -1,0 +1,69 @@
+[
+  {
+    "id": "core-philosophy",
+    "topic": "Core Philosophy & Prime Directive",
+    "keywords": ["philosophy", "lila", "school", "start", "new", "beginner"],
+    "alwaysInclude": true,
+    "content": "The School of Lila is the home of Fullvinyasa (always one word): sincerely playful yoga. Prime Directive: 'Inhale, Exhale, Move; Everything else is secondary.' Student First: you cannot teach if you do not study. Fullvinyasa uses breath-counted structure (Intro, Sun A/B, Standing Balance, daily #FV30plus 6ABC–12ABC poses, Wheel, Nullvinyasa, Savasana)—never call it 'primary sequence' or invent arbitrary minute splits. Live classes run in The Shala (/shala/). Tone is calm, practical, honest, never salesy or hyped."
+  },
+  {
+    "id": "fullvinyasa-architecture",
+    "topic": "Fullvinyasa Method, 66 BPM Clock & Three Sonic Arcs",
+    "keywords": ["fullvinyasa", "fv", "vinyasa", "flow", "66", "bpm", "rhythm", "clock", "samasthiti", "studio", "sequence", "sound", "music", "drum", "drone"],
+    "content": "Fullvinyasa is a breath-locked, rhythmically structured yoga practice synced to a steady 66 BPM master clock: 1 full breath = 8 beats (~7.27s: 4 beats inhale ~3.64s + 4 beats exhale ~3.64s); 1 musical loop = 16 beats (2 full breaths). FV Studio (/studio/) is built around the Fullvinyasa method (no Halfvinyasa options at the moment). Every class moves through three arcs: (1) FV Active Flow (Ujjayi breath, Mula & Uddiyana bandhas, rhythmic groove, harmonic drones A->H), (2) NV Nullvinyasa (gravity-based Yin counter-postures; drums mute into quiet drone/nature ambience with soft singing-bowl chimes—single chime for side switch, double chime for pose end), and (3) RELAX Savasana (complete stillness, 3:00 default + 0:45 fade-out and return chime)."
+  },
+  {
+    "id": "opening-and-closing",
+    "topic": "Fullvinyasa Opening, Standing & Closing Sequence",
+    "keywords": ["opening", "sun", "salutation", "standing", "balance", "intro", "bandha", "wheel", "savasana", "closing", "length", "duration", "breaths"],
+    "content": "Fullvinyasa Opening & Standing (FV Scene): Intro Breath & Locks (4 breaths / 0:29) -> Sun Salutation A (16 breaths: 2 rounds x 8 breaths, 2 breaths in Down Dog) -> Sun Salutation B (36 breaths: Round 1 16 breaths + Round 2 20 breaths with 3-Legged Dog both sides) -> Standing Balance Sequence (50 breaths, optional, on by default, Samasthitih to Samasthitih) -> Seated Preparation (24 breaths / 2:54). After the daily seated curriculum comes the Closing Bridge: Wheel Pose & Forward Fold (24 breaths / 2:54: Urdhva Dhanurasana 2x -> Paschimottanasana), flowing into Nullvinyasa and Savasana (3:00 stillness + 0:45 fade & return chime)."
+  },
+  {
+    "id": "fv30plus-mon-wed",
+    "topic": "#FV30plus Seated Curriculum: Mon (6ABC), Tue (7ABC), Wed (8ABC)",
+    "keywords": ["fv30plus", "monday", "tuesday", "wednesday", "6abc", "7abc", "8abc", "hip", "core", "arm", "balance", "lotus", "baddha", "marichyasana", "navasana", "boat", "locust", "salabhasana", "plank", "visvamitrasana", "crow", "bakasana", "pincha", "forearm", "nakrasana", "crocodile"],
+    "content": "Tier C unlocks after A or B (except 11C Butterfly which can stand alone). Mon 6ABC Hip Openings (Mobility): 6A Ardha Baddha Padma Paschimottanasana (26 breaths, 2 sides), 6B Baddha Konasana A & B (22 breaths), 6C Marichyasana B (30 breaths, 2 sides). Default NV: Caterpillar -> Shoelace -> Saddle -> Heart Opening. Tue 7ABC Core Strength (Strength): 7A Navasana / Boat Pose (22 breaths), 7B Salabhasana / Locust (18 breaths), 7C Side Plank / Visvamitrasana progression (22 breaths, 2 sides). Default NV: Caterpillar -> Side Dragonfly -> Sphinx -> Heart Opening. Wed 8ABC Arm Balances (Strength): 8A Bakasana / Crow (14 breaths), 8B Pincha Mayurasana / Forearm Stand (18 breaths), 8C Nakrasana / Crocodile Peak (10 breaths). Default NV: Caterpillar -> Hindu Squat -> Swan -> Heart Opening."
+  },
+  {
+    "id": "fv30plus-thu-sun",
+    "topic": "#FV30plus Seated Curriculum: Thu (9ABC), Fri (10ABC), Sat (11ABC), Sun (12ABC)",
+    "keywords": ["fv30plus", "thursday", "friday", "saturday", "sunday", "9abc", "10abc", "11abc", "12abc", "fold", "twist", "pigeon", "swan", "butterfly", "backbend", "janu", "upavistha", "supta", "matsyendrasana", "bharadvajasana", "bhekasana", "dhanurasana", "bow", "ustrasana", "camel"],
+    "content": "Thu 9ABC Forward Folds (Mobility): 9A Janu Sirsasana A (26 breaths, 2 sides), 9B Upavistha Konasana (22 breaths), 9C Supta Padangusthasana (38 breaths, 2 sides). Default NV: Caterpillar -> Saddle -> Snail -> Heart Opening. Fri 10ABC Twists (Mobility): 10A Ardha Matsyendrasana (26 breaths, 2 sides), 10B Marichyasana C (26 breaths, 2 sides), 10C Bharadvajasana (26 breaths, 2 sides). Default NV: Caterpillar -> Side Dragonfly -> Swan -> Yin Bridge. Sat 11ABC Deep Hip Openings (Mobility): 11A Upright Pigeon (26 breaths, 2 sides), 11B Swan / Sleeping Swan (26 breaths, 2 sides), 11C Butterfly (18 breaths, can stand alone). Default NV: Caterpillar -> Dragonfly -> Side Dragonfly -> Yin Bridge. Sun 12ABC Backbends (Mobility): 12A Bhekasana / Ardha Bhekasana (22 breaths, 2 sides), 12B Dhanurasana / Bow (14 breaths), 12C Ustrasana / Camel (16 breaths). Default NV: Caterpillar -> Butterfly -> Snail -> Reclined Twist."
+  },
+  {
+    "id": "nullvinyasa-pool",
+    "topic": "Nullvinyasa (NV) Yin Release Pool",
+    "keywords": ["nullvinyasa", "nv", "yin", "recovery", "tired", "stiff", "sore", "rest", "sleep", "stress", "back", "slow", "gentle", "caterpillar", "saddle", "snail", "shoelace", "sphinx", "seal", "bridge", "dragonfly"],
+    "content": "Nullvinyasa (NV) uses gravity-descent Yin counter-postures tailored to release tissues worked in active practice—or standalone for recovery. Defaults to 8 breaths per side (Saddle 12 breaths; 1-breath side transition; 2 breaths between poses) cued by harmonic chimes (single chime = side switch, double chime = pose completion). 15 core NV poses: Caterpillar, Hindu Squat, Butterfly, Dragonfly, Side Dragonfly, Square, Shoelace, Swan, Sphinx, Seal, Saddle, Snail, Yin Bridge, Reclined Twist, Heart Opening (plus Half Butterfly & Bananasana in the library). Live Yin & NV classes run in The Shala (/shala/)."
+  },
+  {
+    "id": "pranayama-sanctuary",
+    "topic": "Looper Pranayama Sanctuary (Box, Alternate Nostril, Kumbhaka)",
+    "keywords": ["pranayama", "breath", "breathing", "box", "kumbhaka", "nadi", "alternate", "nostril", "retention", "drone", "binaural", "looper", "calm", "anxiety", "focus"],
+    "content": "The Fullvinyasa Looper (/looper/) includes a dedicated Pranayama Sanctuary with three built-in guided breath practices backed by procedural breath synthesis and binaural drone support: (1) Box Breathing (BOX) for steady four-part balance, (2) Alternate Nostril Breathing (NADI / Nadi Shodhana) for calm mental clarity, and (3) Kumbhaka Pranayama (KUMBHAKA) for structured breath retention."
+  },
+  {
+    "id": "ashtanga-mysore",
+    "topic": "Traditional Ashtanga Yoga & Mysore",
+    "keywords": ["ashtanga", "mysore", "primary", "series", "traditional", "self-paced", "shala", "live", "camera", "sketch", "alignment", "morning"],
+    "content": "Traditional Ashtanga Mysore is practiced self-paced inside The Shala (/shala/), a live multi-camera online room with sub-second latency, quiet teacher audio/visual cues, and high-resolution alignment sketching saved to the student's Profile (/profile/). Ideal for both dedicated Ashtangis and beginners building an independent routine."
+  },
+  {
+    "id": "yogafunc",
+    "topic": "YOGAFUNC (Dedicated Online Section Coming Soon)",
+    "keywords": ["yogafunc", "music", "fun", "playful", "accessible", "fitness", "upbeat", "workout", "beat"],
+    "content": "YOGAFUNC is our structured, rhythmic, music-driven functional vinyasa practice. Note honestly: the dedicated online YOGAFUNC section is not built yet and will arrive soon. In the meantime, visitors interested in rhythmic, music-backed practice can start immediately with Fullvinyasa in FV Studio (/studio/) or join live classes in The Shala (/shala/)."
+  },
+  {
+    "id": "instructors-ambassadors",
+    "topic": "Instructors, Ambassadors & FV Studio Controls",
+    "keywords": ["teach", "teacher", "instructor", "ambassador", "class", "prep", "host", "broadcast", "remote", "voice", "slider", "obs", "webcam", "stream", "cue"],
+    "content": "FV Studio (/studio/) offers a simple instructor-first UI (pick today's #FV30plus focus, toggle optional poses or NV postures, press Start Practice) while tucking deep sound shaping (grooves, drum channels, echo/reverb, harmonic Flow Chain A->H, binaural drones, nature ambience) into a slide-up Looper & Sound drawer. Features a dedicated Instruction Voice slider (0% self-led silent to 100% fully guided), fullscreen breath-orb & hold-count HUD, optional webcam/OBS overlay, Mat Remote phone pairing, and Private Stream support. In The Shala (/shala/), the Host Console includes a Yin/NV timer queue and transition bell."
+  },
+  {
+    "id": "equity-membership",
+    "topic": "Shala Equity & Membership",
+    "keywords": ["price", "cost", "pay", "membership", "equity", "tier", "free", "euro", "1500", "pillar", "firewood", "profile", "join", "sign", "stripe"],
+    "content": "Zero tiered paywalls: every member gets full access to The Shala, FV Studio, and Looper from day one at €10, €25, €50, or €100/month. Every payment accumulates permanently in the Shala Equity Ledger (/profile/) toward €1,500 Lifetime Pillar standing (marks: Practitioner, €500 Student, €1,000 Apprentice, €1,500 Pillar), after which membership drops to a €5/month Firewood Fee forever. €50+/mo also enables Silent Companion Camera in broadcasts and monthly private Pop-Up streams."
+  }
+]

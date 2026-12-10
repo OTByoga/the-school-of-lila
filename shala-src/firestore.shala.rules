@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'jockesalokorpi@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Phase 2 expansion (uncomment when opening Ambassador & High-Tier hosting):
+    // function userDoc() {
+    //   return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    // }
+    // function isOfficialHost() {
+    //   return isAdmin() || (isSignedIn() && (
+    //     userDoc().role in ['teacher', 'ambassador'] ||
+    //     userDoc().isAmbassador == true ||
+    //     userDoc().isPillar == true
+    //   ));
+    // }
+    function isOfficialHost() {
+      return isAdmin();
+    }
+
+    // Existing School of Lila collections
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /shared_sessions/{sessionId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && request.auth.uid == resource.data.uid;
+    }
+
+    match /remote_sessions/{sessionId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // The Shala: Front-Page Live Pulse (status/live) — Admin-only for now
+    match /status/live {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // The Shala: Live & Scheduled Sessions + Restream Waves — Admin-only hosting for now
+    match /shala_sessions/{sessionId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      // Persistent Live Chat (allows authenticated members + valid guest pass chat)
+      match /messages/{msgId} {
+        allow read: if true;
+        allow create: if (
+          isSignedIn() ||
+          (
+            request.resource.data.uid == 'guest' &&
+            request.resource.data.guestToken == get(/databases/$(database)/documents/shala_sessions/$(sessionId)).data.guestToken
+          )
+        ) && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
+        allow delete: if isSignedIn() && (
+          request.auth.uid == resource.data.uid || isOfficialHost()
+        );
+      }
+
+      // "On the mat" Real-Time Presence
+      match /presence/{presenceId} {
+        allow read: if true;
+        allow write: if isSignedIn() || (
+          request.resource.data.isGuest == true &&
+          request.resource.data.guestToken == get(/databases/$(database)/documents/shala_sessions/$(sessionId)).data.guestToken
+        );
+        allow delete: if isSignedIn() || resource.data.isGuest == true;
+      }
+    }
+
+    // The Shala Wall: Community Check-ins & Session Announcements
+    match /shala_wall/{postId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1500;
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn() && (
+        request.auth.uid == resource.data.uid || isOfficialHost()
+      );
+    }
+  }
+}

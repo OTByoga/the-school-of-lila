@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "Fullvinyasa Studio",
+  "short_name": "FV Studio",
+  "description": "Dynamic Sequence Builder and Beat-Locked Yoga Practice Player powered by The School of Lila.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#121210",
+  "background_color": "#0B0B0A",
+  "icons": [
+    {
+      "src": "images/studio-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/studio-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/studio-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

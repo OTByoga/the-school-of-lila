@@ -1,0 +1,39 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /Samples/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /Studio/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // The Shala Recordings: Admin uploads class recordings; web clients stream Restreams & Replays
+    match /Shala/Recordings/{fileName} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.token.email == 'jockesalokorpi@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // The Shala Private 1:1 Direct Feedback Media (annotated alignment photos & future 6s clips)
+    // threadId is deterministic sorted `${uidA}_${uidB}`; only the two participants or Admin can read/write.
+    match /Shala/Direct/{threadId}/{fileName} {
+      allow read: if request.auth != null && (
+        threadId.matches('^' + request.auth.uid + '_.*') ||
+        threadId.matches('.*_' + request.auth.uid + '$') ||
+        (request.auth.token.email == 'jockesalokorpi@gmail.com' && request.auth.token.email_verified == true)
+      );
+      allow write: if request.auth != null
+        && request.resource.size < 12 * 1024 * 1024
+        && (
+          threadId.matches('^' + request.auth.uid + '_.*') ||
+          threadId.matches('.*_' + request.auth.uid + '$') ||
+          (request.auth.token.email == 'jockesalokorpi@gmail.com' && request.auth.token.email_verified == true)
+        );
+    }
+  }
+}

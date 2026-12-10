@@ -1,0 +1,7 @@
+﻿node_modules/
+shala-src/node_modules/
+functions/node_modules/
+.firebase/
+*.mp4
+*.mp3
+*.wav
